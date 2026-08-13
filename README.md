@@ -45,7 +45,3 @@ OBJ 기본값은 면 삼각분할·양면·Edge 출력은 끄고, Texture Maps�
 검사 당시 Entity 또는 Tag가 보이지 않는 항목은 기본 체크를 해제합니다. 배치를 시작할 때 실제로 변경하는 Group/Component의 가시성만 한 번 기록합니다. 각 OBJ 작업에서는 다른 Root, 다른 층 또는 부분 선택의 형제 Group/Component와 활성 제외 규칙에 해당하는 요소만 이전 작업과의 차이만큼 전환합니다. 선택한 상위 그룹 전체를 내보낼 때 일반 내부 요소의 가시성은 건드리지 않으며, Face·Edge와 Tag 가시성도 변경하지 않습니다. 전체 배치가 완료·취소·실패하면 기록한 Group/Component 상태를 한 번 복원합니다. Export용 임시 복사본은 생성하지 않습니다.
 
 Texture Maps 옵션을 켜면 SketchUp 기본 OBJ Exporter가 MTL과 텍스처 파일을 생성합니다. Extension은 생성된 MTL 경로나 텍스처 파일을 별도로 이동·통합·삭제하지 않습니다.
-
-## 테스트 및 배포
-
-PR과 `main` push에서는 Ruby 3.2 단위 테스트, Ruby/JavaScript 문법 검사와 Node UI 모듈 테스트를 자동 실행합니다. GitHub Actions의 **Deploy Extension** workflow를 수동 실행하거나 `v*` 태그를 push하면 같은 검증을 통과한 뒤 `ULOL-Extension-Repository`의 공용 workflow가 RBZ를 만들고 manifest를 갱신합니다. 대상 저장소에 `DEPLOY_TOKEN` Actions secret이 설정되어 있어야 합니다.
