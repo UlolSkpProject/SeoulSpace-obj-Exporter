@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="title">SeoulSpace OBJ Export</div>
+  <ul id="steps"></ul>
+
+  <div id="detail" class="detail">
+    <div class="detail-header">
+      <span id="detail-phase">내보내기 준비</span>
+      <span id="detail-count">0 / 0</span>
+    </div>
+    <div id="progress-cells" class="progress-cells" aria-label="내보내기 진행률"></div>
+    <div id="detail-message" class="detail-message">선택한 OBJ 작업을 준비하고 있습니다.</div>
+    <div id="detail-current" class="detail-current"></div>
+  </div>
+
+  <div id="result" class="result hidden">
+    <div id="result-title" class="result-title"></div>
+    <div id="result-message" class="result-message"></div>
+    <div id="result-actions" class="result-actions"></div>
+  </div>
+
+  <script src="../shared/external_file_drop_guard.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

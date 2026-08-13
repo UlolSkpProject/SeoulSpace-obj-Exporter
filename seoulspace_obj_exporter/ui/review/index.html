@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div>
+      <div class="eyebrow">SeoulSpace OBJ Exporter</div>
+      <h1>내보낼 그룹 확인</h1>
+      <p>자동으로 찾은 그룹을 검토하고, 제외할 항목의 체크를 해제하세요.</p>
+    </div>
+    <button id="refresh-button" class="button secondary" type="button">새로고침</button>
+  </header>
+
+  <div id="notice" class="notice hidden"></div>
+
+  <main>
+    <section class="summary" aria-label="검사 요약">
+      <div><strong id="summary-bb">0</strong><span>Bounding Box</span></div>
+      <div><strong id="summary-structure">0</strong><span>구조물 후보</span></div>
+      <div><strong id="summary-rm-floor">0</strong><span>RM 층 후보</span></div>
+      <div><strong id="summary-rm-zone">0</strong><span>출력 RM 구역</span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Bounding Box</h2>
+          <p>선택한 후보를 하나의 <code>BB.obj</code>로 출력합니다.</p>
+        </div>
+        <button class="text-button" data-toggle-kind="bounding_box" type="button">전체 선택/해제</button>
+      </div>
+      <div id="bounding-box-list" class="candidate-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>구조물</h2>
+          <p>같은 층의 복수 후보는 하나의 <code>1F.obj</code> 또는 <code>B1.obj</code>로 합칩니다.</p>
+        </div>
+        <button class="text-button" data-toggle-kind="structure" type="button">전체 선택/해제</button>
+      </div>
+      <div class="column-head floor-grid">
+        <span>구분</span><span>층</span><span>발견된 그룹</span>
+      </div>
+      <div id="structure-list" class="floor-list"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>RM</h2>
+          <p>층 그룹의 직속 하위 그룹/컴포넌트를 <code>1F_R1.obj</code> 순서로 출력합니다.</p>
+        </div>
+        <button class="text-button" data-toggle-kind="rm" type="button">전체 선택/해제</button>
+      </div>
+      <div class="column-head floor-grid">
+        <span>구분</span><span>층</span><span>발견된 그룹</span>
+      </div>
+      <div id="rm-list" class="floor-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div id="selection-count">0개 후보 선택됨</div>
+    <div class="footer-actions">
+      <button id="close-button" class="button secondary" type="button">취소</button>
+      <button id="export-button" class="button primary" type="button">Export</button>
+    </div>
+  </footer>
+
+  <script src="../shared/external_file_drop_guard.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
