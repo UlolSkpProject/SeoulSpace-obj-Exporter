@@ -46,6 +46,3 @@ OBJ 기본값은 면 삼각분할·양면·Edge 출력은 끄고, Texture Maps�
 
 Texture Maps 옵션을 켜면 SketchUp 기본 OBJ Exporter가 MTL과 텍스처 파일을 생성합니다. Extension은 생성된 MTL 경로나 텍스처 파일을 별도로 이동·통합·삭제하지 않습니다.
 
-## 배포
-
-GitHub Actions의 **Deploy Extension** workflow를 수동 실행하거나 `v*` 태그를 push하면 `ULOL-Extension-Repository`의 공용 workflow가 RBZ를 만들고 manifest를 갱신합니다. 대상 저장소에 `DEPLOY_TOKEN` Actions secret이 설정되어 있어야 합니다.
