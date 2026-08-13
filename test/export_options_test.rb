@@ -29,7 +29,7 @@ class ExportOptionsTest < Minitest::Test
     assert_equal 'cm', options[:units]
     assert options[:triangulated_faces]
     refute options[:texture_maps]
-    refute options[:selectionset_only]
+    assert options[:selectionset_only]
     refute options[:show_summary]
   end
 
@@ -41,7 +41,7 @@ class ExportOptionsTest < Minitest::Test
     ).exporter_options
 
     assert_equal 'm', options[:units]
-    refute options[:selectionset_only]
+    assert options[:selectionset_only]
     refute options[:swap_yz]
   end
 end
