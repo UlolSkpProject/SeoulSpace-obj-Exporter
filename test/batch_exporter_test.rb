@@ -137,18 +137,15 @@ class BatchExporterTest < Minitest::Test
     end
   end
 
-  def test_context_can_select_nested_entity_while_active_path_stays_at_root
+  def test_context_preserves_original_active_path_and_selection
     parent = FakeEntity.new('Parent')
-    nested = FakeEntity.new('Nested')
     original = FakeEntity.new('Original')
     model = FakeModel.new(active_path: [parent], selection: [original])
     session = SeoulSpaceObjExporter::ModelContextSession.new(model)
 
     session.start
-    session.select([nested])
 
     assert_nil model.active_path
-    assert_equal [nested], model.selection.to_a
 
     session.finish
 
@@ -183,13 +180,13 @@ class BatchExporterTest < Minitest::Test
     assert_equal 1, model.abort_count
   end
 
-  def test_batch_export_selects_target_directly_at_model_root_and_uses_selection_only
+  def test_batch_export_opens_target_parent_active_path_and_uses_selection_only
     parent = FakeEntity.new('RM')
     floor = FakeEntity.new('1F RM')
     zone = FakeEntity.new('Zone')
     target = FakeTarget.new(zone, [parent, floor, zone])
     job = FakeJob.new([target], '1F_R1.obj')
-    model = FakeModel.new(active_path: [parent, floor])
+    model = FakeModel.new(active_path: nil)
     progress = FakeProgress.new
     exporter = SeoulSpaceObjExporter::BatchExporter.new(
       model: model,
@@ -201,13 +198,38 @@ class BatchExporterTest < Minitest::Test
     assert exporter.start
 
     call = model.export_calls.fetch(0)
-    assert_nil call[:active_path]
+    assert_equal [parent, floor], call[:active_path]
     assert_equal [zone], call[:selection]
     assert_equal true, call[:options][:selectionset_only]
     assert_equal false, call[:options][:show_summary]
     assert_equal 1, progress.finished[:success_count]
     assert_empty progress.finished[:errors]
-    assert_equal [parent, floor], model.active_path
+    assert_nil model.active_path
+  end
+
+  def test_batch_export_rejects_targets_with_different_parent_active_paths
+    parent_a = FakeEntity.new('Parent A')
+    parent_b = FakeEntity.new('Parent B')
+    target_a = FakeEntity.new('Target A')
+    target_b = FakeEntity.new('Target B')
+    job = FakeJob.new([
+      FakeTarget.new(target_a, [parent_a, target_a]),
+      FakeTarget.new(target_b, [parent_b, target_b])
+    ])
+    model = FakeModel.new
+    progress = FakeProgress.new
+    exporter = SeoulSpaceObjExporter::BatchExporter.new(
+      model: model,
+      plan: FakePlan.new([job]),
+      progress: progress,
+      timer: ->(&block) { block.call }
+    )
+
+    assert exporter.start
+
+    assert_empty model.export_calls
+    assert_equal 0, progress.finished[:success_count]
+    assert_match(/부모 ActivePath/, progress.finished[:errors].first[:message])
   end
 
   def test_obj_export_adapter_validates_targets_and_calls_model_export
