@@ -14,13 +14,11 @@ function init(payload) {
   progressPayload = payload || { stages: [], jobs: [] };
   terminalResultShown = false;
   running = false;
-  document.getElementById('running-actions').classList.add('hidden');
-  document.getElementById('cancel-button').disabled = false;
-  document.getElementById('cancel-button').textContent = 'Cancel';
   renderStages(progressPayload.stages || []);
   renderProgressCells(progressPayload.jobs || []);
   setText('detail-count', '0 / ' + (progressPayload.jobs || []).length);
   setText('detail-current', progressPayload.directory || '');
+  fitDialogToContent();
 }
 
 function renderStages(stages) {
@@ -73,15 +71,13 @@ function setStatus(step, status) {
 
 function setRunning(value) {
   running = value === true;
-  document.getElementById('running-actions').classList.toggle('hidden', !running);
+  fitDialogToContent();
 }
 
 function setCancelRequested() {
-  var button = document.getElementById('cancel-button');
-  button.disabled = true;
-  button.textContent = '취소 요청됨';
   setText('detail-phase', '취소 대기 중');
   setText('detail-message', '현재 SketchUp Export 호출이 끝나면 남은 작업을 취소합니다.');
+  fitDialogToContent();
 }
 
 function setJobRunning(payload) {
@@ -150,6 +146,18 @@ function setResult(payload) {
     });
     actions.appendChild(button);
   });
+  fitDialogToContent();
+}
+
+function fitDialogToContent() {
+  window.requestAnimationFrame(function () {
+    window.requestAnimationFrame(function () {
+      if (typeof sketchup === 'undefined' || !sketchup.resizeDialog) return;
+      var contentHeight = Math.ceil(document.body.scrollHeight);
+      var chromeHeight = Math.max(0, Math.ceil((window.outerHeight || 0) - (window.innerHeight || 0)));
+      sketchup.resizeDialog(contentHeight, chromeHeight);
+    });
+  });
 }
 
 function setText(id, value) {
@@ -164,12 +172,6 @@ window.addEventListener('load', function () {
       if (sketchup.visualReady) sketchup.visualReady();
     });
   });
-});
-
-document.getElementById('cancel-button').addEventListener('click', function () {
-  if (!running) return;
-  setCancelRequested();
-  if (typeof sketchup !== 'undefined' && sketchup.cancelExport) sketchup.cancelExport();
 });
 
 document.addEventListener('dragstart', function (event) {

@@ -19,6 +19,9 @@ module SeoulSpaceObjExporter
       @cancel_requested = false
       @original_selection = []
       @original_active_path = nil
+      @visibility_snapshot = {}
+      @applied_visibility = {}
+      @visibility_operation_started = false
     end
 
     def busy?
@@ -42,6 +45,7 @@ module SeoulSpaceObjExporter
       @busy = true
       @cancel_requested = false
       preserve_model_context
+      begin_visibility_session
       @progress.begin_export(@plan)
       schedule_next
       true
@@ -85,23 +89,15 @@ module SeoulSpaceObjExporter
     end
 
     def export_job(job)
-      operation_started = false
-      visibility_snapshot = { entities: {}, layers: {} }
       ensure_root_context
       validate_targets(job.targets)
-      @model.start_operation('SeoulSpace OBJ 가시성 내보내기', true)
-      operation_started = true
-
-      isolate_targets(job.targets, visibility_snapshot)
+      apply_job_visibility(job.targets)
       @model.selection.clear
       return if cancel_requested?
 
       @progress.job_exporting(@index, job)
       success = @model.export(job.path(@plan.directory), @export_options)
       raise "SketchUp OBJ Exporter가 #{job.filename} 내보내기에 실패했습니다." unless success
-    ensure
-      restore_visibility(visibility_snapshot)
-      @model.abort_operation if operation_started
     end
 
     def validate_targets(targets)
@@ -115,29 +111,47 @@ module SeoulSpaceObjExporter
       end
     end
 
-    def isolate_targets(targets, snapshot)
-      hide_entities(@model.entities, snapshot)
+    def apply_job_visibility(targets)
+      overrides = desired_visibility(targets)
+      previous = @applied_visibility
+      @applied_visibility = overrides.dup
+      (previous.keys | overrides.keys).each do |entity|
+        next unless valid_entity?(entity)
 
-      isolation_parents(targets).each do |parent|
-        nested = nested_entities(parent)
-        hide_entities(nested, snapshot) if nested
+        hidden = if overrides.key?(entity)
+                   overrides[entity]
+                 else
+                   @visibility_snapshot.fetch(entity, entity.hidden?)
+                 end
+        set_container_hidden(entity, hidden)
       end
+    end
 
-      targets.each do |target|
-        target_path(target).each { |entity| make_visible(entity, snapshot) }
+    def desired_visibility(targets)
+      overrides = {}
+      root_containers.each { |entity| overrides[entity] = true }
+      paths = targets.map { |target| target_path(target) }
+      paths.each { |path| path.each { |entity| overrides[entity] = false } }
+
+      allowed_children = Hash.new { |hash, parent| hash[parent] = {} }
+      paths.each do |path|
+        path.each_cons(2) { |parent, child| allowed_children[parent][child] = true }
+      end
+      allowed_children.each do |parent, allowed|
+        container_children(parent).each do |child|
+          overrides[child] = !allowed.key?(child)
+        end
       end
 
       visited_definitions = {}
       targets.each do |target|
-        hide_excluded_descendants(target.entity, snapshot, visited_definitions)
+        collect_excluded_overrides(target.entity, overrides, visited_definitions)
       end
+      overrides
     end
 
-    def isolation_parents(targets)
-      targets.flat_map do |target|
-        path = target_path(target)
-        path.length > 1 ? path[0...-1] : []
-      end.uniq
+    def root_containers
+      @model.entities.select { |entity| container?(entity) }
     end
 
     def target_path(target)
@@ -145,11 +159,12 @@ module SeoulSpaceObjExporter
       path.empty? ? [target.entity] : path
     end
 
-    def hide_entities(entities, snapshot)
-      entities.each { |entity| set_entity_hidden(entity, true, snapshot) }
+    def container_children(entity)
+      nested = nested_entities(entity)
+      nested ? nested.select { |child| container?(child) } : []
     end
 
-    def hide_excluded_descendants(entity, snapshot, visited_definitions)
+    def collect_excluded_overrides(entity, overrides, visited_definitions)
       nested = nested_entities(entity)
       return unless nested
 
@@ -157,55 +172,43 @@ module SeoulSpaceObjExporter
       return if visited_definitions[key]
 
       visited_definitions[key] = true
-      nested.each do |child|
-        next unless nested_entities(child)
+      container_children(entity).each do |child|
 
         if excluded_container?(child)
-          set_entity_hidden(child, true, snapshot)
+          overrides[child] = true
         else
-          hide_excluded_descendants(child, snapshot, visited_definitions)
+          collect_excluded_overrides(child, overrides, visited_definitions)
         end
       end
     end
 
-    def make_visible(entity, snapshot)
+    def set_container_hidden(entity, hidden)
       return unless valid_entity?(entity)
-
-      set_entity_hidden(entity, false, snapshot)
-      layer = entity.respond_to?(:layer) ? entity.layer : nil
-      set_layer_visible(layer, true, snapshot) if layer
-    end
-
-    def set_entity_hidden(entity, hidden, snapshot)
-      return unless valid_entity?(entity)
+      return unless container?(entity)
       return unless entity.respond_to?(:hidden?) && entity.respond_to?(:hidden=)
 
-      snapshot[:entities][entity] = entity.hidden? unless snapshot[:entities].key?(entity)
+      @visibility_snapshot[entity] = entity.hidden? unless @visibility_snapshot.key?(entity)
+      return if entity.hidden? == hidden
+
       entity.hidden = hidden
     end
 
-    def set_layer_visible(layer, visible, snapshot)
-      return unless layer.respond_to?(:visible?) && layer.respond_to?(:visible=)
-
-      snapshot[:layers][layer] = layer.visible? unless snapshot[:layers].key?(layer)
-      layer.visible = visible
-    end
-
-    def restore_visibility(snapshot)
-      snapshot[:entities].each do |entity, hidden|
+    def restore_visibility
+      @visibility_snapshot.each do |entity, hidden|
         entity.hidden = hidden if valid_entity?(entity)
       rescue StandardError => error
         puts "[SeoulSpaceObjExporter] Entity visibility restore failed: #{error.class}: #{error.message}"
       end
-      snapshot[:layers].each do |layer, visible|
-        layer.visible = visible if layer.respond_to?(:visible=)
-      rescue StandardError => error
-        puts "[SeoulSpaceObjExporter] Tag visibility restore failed: #{error.class}: #{error.message}"
-      end
+      @visibility_snapshot.clear
+      @applied_visibility.clear
     end
 
     def excluded_container?(entity)
-      nested_entities(entity) && @excluded_elements.match?(display_name(entity))
+      container?(entity) && @excluded_elements.match?(display_name(entity))
+    end
+
+    def container?(entity)
+      entity.respond_to?(:hidden?) && !nested_entities(entity).nil?
     end
 
     def nested_entities(entity)
@@ -238,6 +241,21 @@ module SeoulSpaceObjExporter
       ensure_root_context
     end
 
+    def begin_visibility_session
+      @visibility_snapshot = {}
+      @applied_visibility = {}
+      @model.start_operation('SeoulSpace OBJ 배치 가시성', true)
+      @visibility_operation_started = true
+    end
+
+    def end_visibility_session
+      restore_visibility
+      if @visibility_operation_started
+        @model.abort_operation
+        @visibility_operation_started = false
+      end
+    end
+
     def ensure_root_context
       @model.active_path = nil if @model.active_path
     end
@@ -256,9 +274,15 @@ module SeoulSpaceObjExporter
     def finish
       return unless @busy
 
-      restore_model_context
-      @busy = false
-      @progress.finish(@plan, errors, success_count, cancelled: cancel_requested?)
+      begin
+        end_visibility_session
+      rescue StandardError => error
+        errors << error_entry(nil, error, filename: '(가시성 복원)')
+      ensure
+        restore_model_context
+        @busy = false
+        @progress.finish(@plan, errors, success_count, cancelled: cancel_requested?)
+      end
     end
 
     def error_entry(job, error, filename: nil)

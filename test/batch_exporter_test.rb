@@ -38,6 +38,18 @@ class BatchExporterTest < Minitest::Test
     end
   end
 
+  class FakeDrawingElement
+    attr_accessor :hidden
+
+    def initialize
+      @hidden = false
+    end
+
+    def hidden?
+      hidden
+    end
+  end
+
   def test_preserving_context_moves_active_path_to_model_root
     original_path = [Object.new]
     model = FakeModel.new(original_path, FakeSelection.new([]))
@@ -67,8 +79,9 @@ class BatchExporterTest < Minitest::Test
   end
 
   def test_visibility_isolated_export_reveals_targets_and_keeps_named_exclusions_hidden
+    face = FakeDrawingElement.new
     deep_excluded = FakeEntity.new('Guide')
-    included = FakeEntity.new('Furniture', [deep_excluded])
+    included = FakeEntity.new('Furniture', [face, deep_excluded])
     direct_excluded = FakeEntity.new('Temporary')
     root = FakeEntity.new('Root', [included, direct_excluded])
     other_root = FakeEntity.new('Other Root')
@@ -80,16 +93,16 @@ class BatchExporterTest < Minitest::Test
       excluded_elements: SeoulSpaceObjExporter::ExcludedElements.new(%w[Temporary Guide])
     )
 
-    snapshot = { entities: {}, layers: {} }
-    exporter.send(:isolate_targets, [FakeTarget.new(root, [root])], snapshot)
+    exporter.send(:apply_job_visibility, [FakeTarget.new(root, [root])])
 
     refute root.hidden?
     refute included.hidden?
     assert direct_excluded.hidden?
     assert deep_excluded.hidden?
     assert other_root.hidden?
+    refute face.hidden?
 
-    exporter.send(:restore_visibility, snapshot)
+    exporter.send(:restore_visibility)
 
     refute root.hidden?
     refute included.hidden?
@@ -108,16 +121,43 @@ class BatchExporterTest < Minitest::Test
       plan: FakePlan.new,
       progress: Object.new
     )
-    snapshot = { entities: {}, layers: {} }
-
-    exporter.send(:isolate_targets, [FakeTarget.new(chosen, [root, chosen])], snapshot)
+    exporter.send(:apply_job_visibility, [FakeTarget.new(chosen, [root, chosen])])
 
     refute root.hidden?
     refute chosen.hidden?
     assert sibling.hidden?
 
-    exporter.send(:restore_visibility, snapshot)
+    exporter.send(:restore_visibility)
     refute sibling.hidden?
+  end
+
+  def test_visibility_changes_are_diffed_between_jobs_and_restored_once_at_end
+    floor_one = FakeEntity.new('1F')
+    floor_two = FakeEntity.new('2F')
+    modeling = FakeEntity.new('Modeling', [floor_one, floor_two])
+    bounding_box = FakeEntity.new('BB')
+    model = FakeModel.new(nil, FakeSelection.new([]), [bounding_box, modeling])
+    exporter = SeoulSpaceObjExporter::BatchExporter.new(
+      model: model,
+      plan: FakePlan.new,
+      progress: Object.new
+    )
+
+    exporter.send(:apply_job_visibility, [FakeTarget.new(bounding_box, [bounding_box])])
+    refute bounding_box.hidden?
+    assert modeling.hidden?
+
+    exporter.send(:apply_job_visibility, [FakeTarget.new(floor_one, [modeling, floor_one])])
+    assert bounding_box.hidden?
+    refute modeling.hidden?
+    refute floor_one.hidden?
+    assert floor_two.hidden?
+
+    exporter.send(:restore_visibility)
+    refute bounding_box.hidden?
+    refute modeling.hidden?
+    refute floor_one.hidden?
+    refute floor_two.hidden?
   end
 
   def test_cancel_marks_busy_batch_and_is_idempotent

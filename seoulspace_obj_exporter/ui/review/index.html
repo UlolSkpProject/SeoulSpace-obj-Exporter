@@ -8,7 +8,7 @@
 <body>
   <header class="header">
     <div>
-      <div class="eyebrow">SeoulSpace OBJ Exporter</div>
+      <div class="eyebrow">OBJ Helper</div>
       <h1>내보낼 그룹 확인</h1>
       <p>자동으로 찾은 그룹을 검토하고, 제외할 항목의 체크를 해제하세요.</p>
     </div>
@@ -24,8 +24,8 @@
     <section class="summary" aria-label="검사 요약">
       <div><strong id="summary-bb">0</strong><span>Bounding Box</span></div>
       <div><strong id="summary-structure">0</strong><span>구조물 후보</span></div>
-      <div><strong id="summary-rm-floor">0</strong><span>RM 층 후보</span></div>
-      <div><strong id="summary-rm-zone">0</strong><span>출력 RM 구역</span></div>
+      <div class="summary-combined"><strong><span id="summary-rm-floor">0</span>개 RM 후보 내 <span id="summary-rm-zone">0</span>개 구역</strong></div>
+      <div><strong id="summary-total">0</strong><span>전체</span></div>
     </section>
 
     <section class="card">
@@ -86,15 +86,15 @@
       <div class="modal-content">
         <div id="settings-menu" class="settings-menu">
           <button class="settings-menu-button" data-settings-page="export" type="button">
-            <strong>1. 내보내기 옵션</strong>
+            <strong>내보내기 옵션</strong>
             <span>OBJ 면, 텍스처, 좌표와 단위를 설정합니다.</span>
           </button>
           <button class="settings-menu-button" data-settings-page="groups" type="button">
-            <strong>2. 그룹명 설정</strong>
+            <strong>그룹명 설정</strong>
             <span>Root 그룹명과 모델링/RM 층 형식을 설정합니다.</span>
           </button>
           <button class="settings-menu-button" data-settings-page="exclusions" type="button">
-            <strong>3. 제외 요소 설정</strong>
+            <strong>제외 요소 설정</strong>
             <span>내보내지 않을 그룹/컴포넌트 이름 규칙을 설정합니다.</span>
           </button>
         </div>
@@ -145,32 +145,38 @@
         <div id="settings-page-groups" class="alias-section settings-page hidden">
           <div class="alias-section-header">
             <h3>그룹명 설정</h3>
-            <p>등록한 이름과 일치하는 Root 그룹을 찾습니다.</p>
+            <p>활성화한 이름 규칙과 일치하는 Root 그룹을 찾습니다.</p>
           </div>
 
           <div class="alias-row" data-alias-kind="bounding_box">
-            <label for="alias-bounding-box-select">BoundingBox</label>
+            <label>BoundingBox</label>
             <div class="alias-combo">
-              <div class="alias-select-line">
-                <select id="alias-bounding-box-select" aria-label="BoundingBox 그룹명"></select>
-                <button class="alias-remove-button" type="button" title="선택한 그룹명 삭제">삭제</button>
-              </div>
+              <ul class="alias-rule-list" aria-label="BoundingBox 그룹명 규칙"></ul>
               <div class="alias-add-line">
                 <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
+                <select class="alias-match-type" aria-label="새 BoundingBox 그룹명 일치 방식">
+                  <option value="exact">완전 일치</option>
+                  <option value="contains">포함</option>
+                  <option value="starts_with">로 시작</option>
+                  <option value="ends_with">로 끝</option>
+                </select>
                 <button class="alias-add-button" type="button">추가</button>
               </div>
             </div>
           </div>
 
           <div class="alias-row" data-alias-kind="modeling">
-            <label for="alias-modeling-select">모델링</label>
+            <label>모델링</label>
             <div class="alias-combo">
-              <div class="alias-select-line">
-                <select id="alias-modeling-select" aria-label="모델링 그룹명"></select>
-                <button class="alias-remove-button" type="button" title="선택한 그룹명 삭제">삭제</button>
-              </div>
+              <ul class="alias-rule-list" aria-label="모델링 그룹명 규칙"></ul>
               <div class="alias-add-line">
                 <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
+                <select class="alias-match-type" aria-label="새 모델링 그룹명 일치 방식">
+                  <option value="exact">완전 일치</option>
+                  <option value="contains">포함</option>
+                  <option value="starts_with">로 시작</option>
+                  <option value="ends_with">로 끝</option>
+                </select>
                 <button class="alias-add-button" type="button">추가</button>
               </div>
               <div class="floor-format-block">
@@ -206,14 +212,17 @@
           </div>
 
           <div class="alias-row" data-alias-kind="rm">
-            <label for="alias-rm-select">RM</label>
+            <label>RM</label>
             <div class="alias-combo">
-              <div class="alias-select-line">
-                <select id="alias-rm-select" aria-label="RM 그룹명"></select>
-                <button class="alias-remove-button" type="button" title="선택한 그룹명 삭제">삭제</button>
-              </div>
+              <ul class="alias-rule-list" aria-label="RM 그룹명 규칙"></ul>
               <div class="alias-add-line">
                 <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
+                <select class="alias-match-type" aria-label="새 RM 그룹명 일치 방식">
+                  <option value="exact">완전 일치</option>
+                  <option value="contains">포함</option>
+                  <option value="starts_with">로 시작</option>
+                  <option value="ends_with">로 끝</option>
+                </select>
                 <button class="alias-add-button" type="button">추가</button>
               </div>
               <div class="floor-format-block">

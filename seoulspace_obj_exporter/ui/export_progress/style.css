@@ -165,22 +165,4 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-weight: 700;
 }
 .result-actions button:hover { border-color: #327a4f; background: #12261a; }
-.running-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 10px;
-}
-.running-actions button {
-  min-width: 82px;
-  padding: 7px 10px;
-  border: 1px solid #7a2e2a;
-  border-radius: 7px;
-  color: #f4aaa3;
-  background: transparent;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-}
-.running-actions button:hover { background: #2d1d1b; }
-.running-actions button:disabled { cursor: default; opacity: .45; }
 .hidden { display: none; }

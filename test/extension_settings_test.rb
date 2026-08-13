@@ -50,11 +50,14 @@ class ExtensionSettingsTest < Minitest::Test
 
     assert_equal 'cm', loaded.export_options.payload[:units]
     refute loaded.export_options.payload[:swap_yz]
-    assert_equal ['Boundary'], loaded.group_aliases.payload[:bounding_box]
-    assert_equal ['Structure'], loaded.group_aliases.payload[:modeling]
-    assert_equal ['Rooms'], loaded.group_aliases.payload[:rm]
-    assert_equal ['LEVEL 01'], loaded.floor_names.payload[:modeling_ground]
-    assert_equal ['ROOM LOWER 01'], loaded.floor_names.payload[:rm_basement]
+    assert_equal ['Boundary'], loaded.group_aliases.payload[:bounding_box].map { |rule| rule[:value] }
+    assert_equal ['Structure'], loaded.group_aliases.payload[:modeling].map { |rule| rule[:value] }
+    assert_equal ['Rooms'], loaded.group_aliases.payload[:rm].map { |rule| rule[:value] }
+    assert loaded.group_aliases.payload.values.flatten.all? { |rule| rule[:enabled] }
+    assert loaded.group_aliases.payload.values.flatten.all? { |rule| rule[:match_type] == 'exact' }
+    assert_equal ['LEVEL 01'], loaded.floor_names.payload[:modeling_ground][:values]
+    assert_equal 'LEVEL 01', loaded.floor_names.payload[:modeling_ground][:selected]
+    assert_equal ['ROOM LOWER 01'], loaded.floor_names.payload[:rm_basement][:values]
     assert_equal %w[Temporary Guide], loaded.excluded_elements.payload.map { |rule| rule[:value] }
     assert loaded.excluded_elements.payload.all? { |rule| rule[:enabled] }
   end
@@ -130,5 +133,34 @@ class ExtensionSettingsTest < Minitest::Test
     loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
 
     assert_equal rules, loaded.excluded_elements.payload
+  end
+
+  def test_group_name_rule_modes_and_enabled_states_survive_global_storage_round_trip
+    storage = MemoryStorage.new
+    rules = {
+      bounding_box: [{ value: 'Boundary', match_type: 'contains', enabled: true }],
+      modeling: [{ value: 'Model', match_type: 'starts_with', enabled: false }],
+      rm: [{ value: 'Rooms', match_type: 'ends_with', enabled: true }]
+    }
+
+    SeoulSpaceObjExporter::ExtensionSettings.new(group_aliases: rules).save(storage)
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal rules, loaded.group_aliases.payload
+  end
+
+  def test_selected_floor_formats_survive_global_storage_round_trip
+    storage = MemoryStorage.new
+    formats = {
+      modeling_ground: { values: ['1F', 'F01'], selected: 'F01' },
+      modeling_basement: { values: ['1B', 'B01'], selected: 'B01' },
+      rm_ground: { values: ['1F', '1F RM'], selected: '1F RM' },
+      rm_basement: { values: ['1B', 'B1 RM'], selected: 'B1 RM' }
+    }
+
+    SeoulSpaceObjExporter::ExtensionSettings.new(floor_names: formats).save(storage)
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal formats, loaded.floor_names.payload
   end
 end

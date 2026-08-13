@@ -57,7 +57,7 @@ module SeoulSpaceObjExporter
 
       def build_dialog
         dlg = ::UI::HtmlDialog.new(
-          dialog_title: 'SeoulSpace_obj_Exporter',
+          dialog_title: 'OBJ Helper',
           preferences_key: 'ULOL.SeoulSpaceObjExporter.Review',
           scrollable: true,
           resizable: true,

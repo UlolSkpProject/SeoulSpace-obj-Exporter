@@ -16,16 +16,25 @@ var defaultExportOptions = {
 };
 
 var defaultGroupAliases = {
-  bounding_box: ['BB', 'BoundingBox'],
-  modeling: ['Modeling', '모델링', 'MD'],
-  rm: ['RM']
+  bounding_box: [
+    { value: 'BB', match_type: 'exact', enabled: true },
+    { value: 'BoundingBox', match_type: 'exact', enabled: true }
+  ],
+  modeling: [
+    { value: 'Modeling', match_type: 'exact', enabled: true },
+    { value: '모델링', match_type: 'exact', enabled: true },
+    { value: 'MD', match_type: 'exact', enabled: true }
+  ],
+  rm: [
+    { value: 'RM', match_type: 'exact', enabled: true }
+  ]
 };
 
 var defaultFloorNames = {
-  modeling_ground: ['1F', '01F', 'F01', '지상 1층'],
-  modeling_basement: ['1B', '01B', 'B01', '지하 1층'],
-  rm_ground: ['1F', '01F', 'F01', '지상 1층', '1F RM', '01F RM', 'F01 RM', '지상 1층 RM'],
-  rm_basement: ['1B', '01B', 'B01', '지하 1층', '1B RM', '01B RM', 'B01 RM', '지하 1층 RM']
+  modeling_ground: { values: ['1F', '01F', 'F01', '지상 1층'], selected: '1F' },
+  modeling_basement: { values: ['B1', '01B', 'B01', '지하 1층'], selected: 'B1' },
+  rm_ground: { values: ['1F', '01F', 'F01', '지상 1층', '1F RM', '01F RM', 'F01 RM', '지상 1층 RM'], selected: '1F' },
+  rm_basement: { values: ['B1', '01B', 'B01', '지하 1층', 'B1 RM', '01B RM', 'B01 RM', '지하 1층 RM'], selected: 'B1' }
 };
 
 var defaultExcludedElements = [
@@ -58,6 +67,7 @@ function renderScan(payload) {
   setText('summary-structure', summary.structure_count || 0);
   setText('summary-rm-floor', summary.rm_floor_count || 0);
   setText('summary-rm-zone', summary.rm_zone_count || 0);
+  setText('summary-total', Number(summary.bounding_box_count || 0) + Number(summary.structure_count || 0) + Number(summary.rm_zone_count || 0));
 
   renderFlatCandidates('bounding-box-list', payload.bounding_boxes || [], 'bounding_box');
   renderFloorCandidates('structure-list', payload.structures || [], 'structure');
@@ -327,6 +337,8 @@ function syncNodeFromChildren(node) {
 
 function updateSelectionCount() {
   var count = selectedIds().length;
+  var selectedBoundingBoxes = selectedRootCount('bounding_box');
+  var selectedStructures = selectedRootCount('structure');
   var rmOutputCount = Array.prototype.reduce.call(document.querySelectorAll('.tree-node.root-node[data-kind="rm"]'), function (total, node) {
     var rootInput = nodeCheckbox(node);
     if (rootInput.checked && !rootInput.indeterminate) {
@@ -336,8 +348,17 @@ function updateSelectionCount() {
   }, 0);
   setText('selection-count', count + '개 후보 선택됨');
   setText('summary-rm-zone', rmOutputCount);
+  setText('summary-total', (selectedBoundingBoxes > 0 ? 1 : 0) + selectedStructures + rmOutputCount);
   document.querySelectorAll('.tree-node.root-node').forEach(updateRootSelectionSummary);
   document.getElementById('export-button').disabled = exportPending || count === 0;
+}
+
+function selectedRootCount(kind) {
+  return Array.prototype.reduce.call(
+    document.querySelectorAll('.tree-node.root-node[data-kind="' + kind + '"]'),
+    function (total, node) { return total + (selectedFrontierInputs(node).length > 0 ? 1 : 0); },
+    0
+  );
 }
 
 function selectedDirectItemCount(rootNode) {
@@ -451,27 +472,40 @@ function normalizeGroupAliases(aliases) {
   var result = {};
   Object.keys(defaultGroupAliases).forEach(function (kind) {
     var values = Array.isArray(source[kind]) ? source[kind] : defaultGroupAliases[kind];
-    var seen = {};
-    result[kind] = values.reduce(function (items, value) {
-      var displayName = String(value || '').trim();
-      var normalizedName = normalizeAliasName(displayName);
-      if (!normalizedName || seen[normalizedName]) return items;
-      seen[normalizedName] = true;
-      items.push(displayName);
-      return items;
-    }, []);
-    if (!result[kind].length) result[kind] = defaultGroupAliases[kind].slice();
+    result[kind] = normalizeGroupAliasRules(values);
   });
   return result;
+}
+
+function normalizeGroupAliasRules(values) {
+  var seen = {};
+  return (Array.isArray(values) ? values : []).reduce(function (items, rule) {
+    var sourceRule = typeof rule === 'string' ? { value: rule, match_type: 'exact', enabled: true } : (rule || {});
+    var displayName = String(sourceRule.value || sourceRule.name || '').trim();
+    var matchType = exclusionMatchLabels[sourceRule.match_type] ? sourceRule.match_type : 'exact';
+    var normalizedName = normalizeAliasName(displayName);
+    var key = matchType + ':' + normalizedName;
+    if (!normalizedName || seen[key]) return items;
+    seen[key] = true;
+    items.push({
+      value: displayName,
+      match_type: matchType,
+      enabled: typeof rule === 'string' || sourceRule.enabled !== false
+    });
+    return items;
+  }, []);
 }
 
 function normalizeFloorNames(floorNames) {
   var source = floorNames || {};
   var result = {};
   Object.keys(defaultFloorNames).forEach(function (kind) {
-    var values = Array.isArray(source[kind]) ? source[kind] : defaultFloorNames[kind];
+    var fallback = defaultFloorNames[kind];
+    var raw = source[kind];
+    var values = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.values) ? raw.values : fallback.values);
+    var requestedSelection = Array.isArray(raw) ? null : (raw && raw.selected);
     var seen = {};
-    result[kind] = values.reduce(function (items, value) {
+    var normalizedValues = values.reduce(function (items, value) {
       var displayName = String(value || '').trim();
       var normalizedName = normalizeAliasName(displayName);
       if (!normalizedName || !/\d+/.test(normalizedName) || seen[normalizedName]) return items;
@@ -479,7 +513,11 @@ function normalizeFloorNames(floorNames) {
       items.push(displayName);
       return items;
     }, []);
-    if (!result[kind].length) result[kind] = defaultFloorNames[kind].slice();
+    if (!normalizedValues.length) normalizedValues = fallback.values.slice();
+    var selected = normalizedValues.find(function (value) {
+      return normalizeAliasName(value) === normalizeAliasName(requestedSelection);
+    }) || normalizedValues[0];
+    result[kind] = { values: normalizedValues, selected: selected };
   });
   return result;
 }
@@ -501,7 +539,7 @@ function normalizeExcludedElements(elements) {
 
 function populateAliasesForm(aliases) {
   Object.keys(defaultGroupAliases).forEach(function (kind) {
-    renderAliasSelect(kind, aliases[kind]);
+    renderAliasRules(kind, aliases[kind]);
   });
 }
 
@@ -509,30 +547,72 @@ function aliasRow(kind) {
   return document.querySelector('.alias-row[data-alias-kind="' + kind + '"]');
 }
 
-function renderAliasSelect(kind, aliases, selectedValue) {
+function renderAliasRules(kind, rules) {
   var row = aliasRow(kind);
-  var select = row.querySelector('select');
-  select.innerHTML = '';
-  aliases.forEach(function (aliasName) {
-    var option = document.createElement('option');
-    option.value = aliasName;
-    option.textContent = aliasName;
-    select.appendChild(option);
+  var list = row.querySelector('.alias-rule-list');
+  list.innerHTML = '';
+  if (!rules.length) {
+    var empty = document.createElement('li');
+    empty.className = 'alias-rule-empty';
+    empty.textContent = '등록된 그룹명 규칙이 없습니다.';
+    list.appendChild(empty);
+    return;
+  }
+
+  rules.forEach(function (rule) {
+    var item = document.createElement('li');
+    item.className = 'alias-rule-item';
+
+    var enabled = document.createElement('input');
+    enabled.type = 'checkbox';
+    enabled.className = 'alias-rule-enabled';
+    enabled.checked = rule.enabled === true;
+    enabled.title = '이 그룹명 규칙 사용';
+
+    var value = document.createElement('input');
+    value.type = 'text';
+    value.className = 'alias-rule-value';
+    value.maxLength = 80;
+    value.value = rule.value;
+
+    var matchType = document.createElement('select');
+    matchType.className = 'alias-rule-match-type';
+    Object.keys(exclusionMatchLabels).forEach(function (key) {
+      var option = document.createElement('option');
+      option.value = key;
+      option.textContent = exclusionMatchLabels[key];
+      matchType.appendChild(option);
+    });
+    matchType.value = rule.match_type;
+
+    var remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'alias-rule-remove';
+    remove.textContent = '삭제';
+    remove.addEventListener('click', function () { item.remove(); });
+
+    item.appendChild(enabled);
+    item.appendChild(value);
+    item.appendChild(matchType);
+    item.appendChild(remove);
+    list.appendChild(item);
   });
-  if (selectedValue && aliases.indexOf(selectedValue) >= 0) select.value = selectedValue;
-  row.querySelector('.alias-remove-button').disabled = aliases.length <= 1;
 }
 
-function aliasesFromRow(row) {
-  return Array.prototype.map.call(row.querySelector('select').options, function (option) {
-    return option.value;
+function aliasRulesFromRow(row) {
+  return Array.prototype.map.call(row.querySelectorAll('.alias-rule-item'), function (item) {
+    return {
+      value: item.querySelector('.alias-rule-value').value,
+      match_type: item.querySelector('.alias-rule-match-type').value,
+      enabled: item.querySelector('.alias-rule-enabled').checked
+    };
   });
 }
 
 function readGroupAliasesForm() {
   var aliases = {};
   Object.keys(defaultGroupAliases).forEach(function (kind) {
-    aliases[kind] = aliasesFromRow(aliasRow(kind));
+    aliases[kind] = aliasRulesFromRow(aliasRow(kind));
   });
   return normalizeGroupAliases(aliases);
 }
@@ -541,9 +621,10 @@ function floorNameRow(kind) {
   return document.querySelector('.floor-name-row[data-floor-name-kind="' + kind + '"]');
 }
 
-function renderFloorNameSelect(kind, names, selectedValue) {
+function renderFloorNameSelect(kind, setting, selectedValue) {
   var row = floorNameRow(kind);
   var select = row.querySelector('select');
+  var names = setting.values;
   select.innerHTML = '';
   names.forEach(function (name) {
     var option = document.createElement('option');
@@ -551,7 +632,8 @@ function renderFloorNameSelect(kind, names, selectedValue) {
     option.textContent = name;
     select.appendChild(option);
   });
-  if (selectedValue && names.indexOf(selectedValue) >= 0) select.value = selectedValue;
+  var selection = selectedValue || setting.selected;
+  if (selection && names.indexOf(selection) >= 0) select.value = selection;
   row.querySelector('.floor-name-remove-button').disabled = names.length <= 1;
 }
 
@@ -564,9 +646,11 @@ function populateFloorNamesForm(floorNames) {
 function readFloorNamesForm() {
   var floorNames = {};
   Object.keys(defaultFloorNames).forEach(function (kind) {
-    floorNames[kind] = Array.prototype.map.call(floorNameRow(kind).querySelector('select').options, function (option) {
-      return option.value;
-    });
+    var select = floorNameRow(kind).querySelector('select');
+    floorNames[kind] = {
+      values: Array.prototype.map.call(select.options, function (option) { return option.value; }),
+      selected: select.value
+    };
   });
   return normalizeFloorNames(floorNames);
 }
@@ -584,7 +668,7 @@ function addFloorName(row) {
     select.value = existing;
   } else {
     names.push(floorName);
-    renderFloorNameSelect(row.dataset.floorNameKind, names, floorName);
+    renderFloorNameSelect(row.dataset.floorNameKind, { values: names, selected: floorName }, floorName);
   }
   input.value = '';
   input.focus();
@@ -596,7 +680,7 @@ function removeSelectedFloorName(row) {
   if (names.length <= 1) return;
 
   names = names.filter(function (value) { return value !== select.value; });
-  renderFloorNameSelect(row.dataset.floorNameKind, names);
+  renderFloorNameSelect(row.dataset.floorNameKind, { values: names, selected: names[0] });
 }
 
 function populateExcludedElementsForm(elements) {
@@ -685,28 +769,20 @@ function addAlias(row) {
   var aliasName = input.value.trim();
   if (!aliasName) return;
 
-  var aliases = aliasesFromRow(row);
+  var matchType = row.querySelector('.alias-match-type').value;
+  var aliases = aliasRulesFromRow(row);
   var normalizedName = normalizeAliasName(aliasName);
-  var existing = aliases.find(function (value) {
-    return normalizeAliasName(value) === normalizedName;
+  var existing = aliases.find(function (rule) {
+    return rule.match_type === matchType && normalizeAliasName(rule.value) === normalizedName;
   });
   if (existing) {
-    row.querySelector('select').value = existing;
+    existing.enabled = true;
   } else {
-    aliases.push(aliasName);
-    renderAliasSelect(row.dataset.aliasKind, aliases, aliasName);
+    aliases.push({ value: aliasName, match_type: matchType, enabled: true });
   }
+  renderAliasRules(row.dataset.aliasKind, normalizeGroupAliasRules(aliases));
   input.value = '';
   input.focus();
-}
-
-function removeSelectedAlias(row) {
-  var aliases = aliasesFromRow(row);
-  if (aliases.length <= 1) return;
-
-  var selected = row.querySelector('select').value;
-  aliases = aliases.filter(function (value) { return value !== selected; });
-  renderAliasSelect(row.dataset.aliasKind, aliases);
 }
 
 function readOptionsForm() {
@@ -814,7 +890,6 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   document.querySelectorAll('.alias-row').forEach(function (row) {
     row.querySelector('.alias-add-button').addEventListener('click', function () { addAlias(row); });
-    row.querySelector('.alias-remove-button').addEventListener('click', function () { removeSelectedAlias(row); });
     row.querySelector('.alias-input').addEventListener('keydown', function (event) {
       if (event.key === 'Enter') {
         event.preventDefault();

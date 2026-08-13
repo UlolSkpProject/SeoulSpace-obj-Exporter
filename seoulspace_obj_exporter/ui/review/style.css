@@ -117,6 +117,9 @@ main {
 
 .summary strong { color: var(--blue); font-size: 18px; }
 .summary span { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.summary .summary-combined { align-items: center; }
+.summary .summary-combined strong { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.summary .summary-combined strong span { color: var(--blue); font-size: 18px; }
 
 .card {
   overflow: hidden;
@@ -359,7 +362,9 @@ main {
 }
 .settings-menu-button {
   display: grid;
-  gap: 5px;
+  grid-template-columns: minmax(112px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
   width: 100%;
   min-height: 72px;
   padding: 13px 15px;
@@ -371,7 +376,7 @@ main {
   text-align: left;
 }
 .settings-menu-button:hover { border-color: #5378af; background: #30353c; }
-.settings-menu-button strong { font-size: 13px; }
+.settings-menu-button strong { font-size: 13px; white-space: nowrap; }
 .settings-menu-button span { color: var(--muted); font-size: 10px; }
 .settings-page { width: 100%; }
 .option-panel { display: flex; flex-direction: column; min-width: 0; padding: 14px 18px 16px; }
@@ -417,11 +422,10 @@ main {
 }
 .alias-row > label, .floor-name-row > label { padding-top: 6px; font-size: 11px; font-weight: 700; }
 .alias-combo, .floor-name-combo { display: grid; gap: 6px; }
-.alias-select-line, .alias-add-line, .floor-name-select-line, .floor-name-add-line { display: flex; gap: 6px; }
-.alias-select-line select, .alias-add-line input, .floor-name-select-line select, .floor-name-add-line input {
+.alias-add-line, .floor-name-select-line, .floor-name-add-line { display: flex; gap: 6px; }
+.alias-add-line input, .alias-add-line select, .floor-name-select-line select, .floor-name-add-line input {
   min-width: 0;
   height: 28px;
-  flex: 1;
   padding: 0 8px;
   border: 1px solid var(--border-strong);
   border-radius: 6px;
@@ -429,8 +433,10 @@ main {
   background: var(--surface-2);
   font-size: 11px;
 }
+.alias-add-line input, .floor-name-select-line select, .floor-name-add-line input { flex: 1; }
+.alias-add-line select { width: 106px; flex: 0 0 106px; }
 .alias-add-line input::placeholder, .floor-name-add-line input::placeholder { color: #6f6c66; }
-.alias-remove-button, .alias-add-button, .floor-name-remove-button, .floor-name-add-button {
+.alias-add-button, .alias-rule-remove, .floor-name-remove-button, .floor-name-add-button {
   width: 48px;
   height: 28px;
   padding: 0;
@@ -442,8 +448,40 @@ main {
   font-size: 10px;
   font-weight: 700;
 }
-.alias-remove-button:hover, .alias-add-button:hover, .floor-name-remove-button:hover, .floor-name-add-button:hover { background: var(--surface-2); }
-.alias-remove-button:disabled, .floor-name-remove-button:disabled { cursor: default; opacity: .4; }
+.alias-add-button:hover, .alias-rule-remove:hover, .floor-name-remove-button:hover, .floor-name-add-button:hover { background: var(--surface-2); }
+.floor-name-remove-button:disabled { cursor: default; opacity: .4; }
+.alias-rule-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alias-rule-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 106px 48px;
+  align-items: center;
+  gap: 6px;
+}
+.alias-rule-item > input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
+.alias-rule-item > input[type="text"], .alias-rule-item > select {
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--surface-2);
+  font-size: 11px;
+}
+.alias-rule-empty {
+  padding: 10px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
 .floor-format-block {
   margin-top: 5px;
   padding: 10px 0 0;

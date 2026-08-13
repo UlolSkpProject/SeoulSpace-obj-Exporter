@@ -78,7 +78,7 @@ module SeoulSpaceObjExporter
 
       update_export_options(raw_options) if raw_options
 
-      directory = ::UI.select_directory(title: 'SeoulSpace OBJ 저장 폴더 선택')
+      directory = ::UI.select_directory(title: 'OBJ Helper 저장 폴더 선택')
       return review_dialog.export_cancelled if directory.nil? || directory.empty?
 
       plan = ExportPlan.build(@scan_result, selected_ids, directory)
@@ -121,8 +121,8 @@ module SeoulSpaceObjExporter
     def register_ui
       return if @ui_registered
 
-      command = ::UI::Command.new('SeoulSpace_obj_Exporter') { show_dialog }
-      command.tooltip = 'SeoulSpace OBJ Exporter'
+      command = ::UI::Command.new('OBJ Helper') { show_dialog }
+      command.tooltip = 'OBJ Helper'
       command.status_bar_text = 'BoundingBox, 구조물, RM 구역을 OBJ로 일괄 내보냅니다.'
       icon_path = File.join(__dir__, 'icons', 'export_obj.svg')
       if File.exist?(icon_path)
@@ -131,7 +131,7 @@ module SeoulSpaceObjExporter
       end
 
       ::UI.menu('Extensions').add_item(command)
-      toolbar = ::UI::Toolbar.new('SeoulSpace OBJ Exporter')
+      toolbar = ::UI::Toolbar.new('OBJ Helper')
       toolbar.add_item(command)
       toolbar.restore
       @ui_registered = true

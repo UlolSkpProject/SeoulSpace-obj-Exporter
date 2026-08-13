@@ -13,7 +13,10 @@ module SeoulSpaceObjExporter
       ].freeze
 
       WIDTH = 430
-      HEIGHT = 520
+      HEIGHT = 360
+      MIN_HEIGHT = 280
+      MAX_HEIGHT = 520
+      TITLE_BAR_FALLBACK = 38
 
       def initialize(controller)
         @controller = controller
@@ -146,7 +149,7 @@ module SeoulSpaceObjExporter
 
       def build_dialog
         dlg = ::UI::HtmlDialog.new(
-          dialog_title: 'SeoulSpace OBJ Export',
+          dialog_title: 'OBJ Helper',
           preferences_key: 'ULOL.SeoulSpaceObjExporter.Progress',
           scrollable: true,
           resizable: false,
@@ -156,8 +159,10 @@ module SeoulSpaceObjExporter
         )
         dlg.add_action_callback('domReady') { handle_dom_ready }
         dlg.add_action_callback('visualReady') { handle_visual_ready }
+        dlg.add_action_callback('resizeDialog') do |_context, content_height, chrome_height|
+          resize_to_content(content_height, chrome_height)
+        end
         dlg.add_action_callback('closeDialog') { close }
-        dlg.add_action_callback('cancelExport') { request_cancel }
         dlg.add_action_callback('openFolder') { @controller.open_export_folder }
         dlg.set_can_close do
           request_cancel if busy?
@@ -186,6 +191,14 @@ module SeoulSpaceObjExporter
         @stage_completed = Hash.new(0)
         @stage_failed = Hash.new(false)
         @running = false
+      end
+
+      def resize_to_content(content_height, chrome_height)
+        content = [content_height.to_i, 0].max
+        chrome = chrome_height.to_i
+        chrome = TITLE_BAR_FALLBACK unless chrome.positive?
+        desired_height = [[content + chrome, MIN_HEIGHT].max, MAX_HEIGHT].min
+        @dialog.set_size(WIDTH, desired_height) if @dialog
       end
 
       def handle_dom_ready
