@@ -72,8 +72,11 @@ module SeoulSpaceObjExporter
           push_payload
         end
         dlg.add_action_callback('refreshScan') { @controller.refresh_review }
-        dlg.add_action_callback('startExport') do |_context, selected_ids|
-          @controller.start_export(Array(selected_ids))
+        dlg.add_action_callback('updateSettings') do |_context, options, aliases, floor_names, excluded_elements|
+          @controller.update_settings(options, aliases, floor_names, excluded_elements)
+        end
+        dlg.add_action_callback('startExport') do |_context, selected_ids, options|
+          @controller.start_export(Array(selected_ids), options)
         end
         dlg.add_action_callback('closeDialog') { close }
         dlg.set_on_closed do
@@ -86,7 +89,8 @@ module SeoulSpaceObjExporter
       def push_payload
         return unless @dom_ready && @scan_result
 
-        execute("renderScan(#{JSON.generate(@scan_result.payload)});")
+        payload = @scan_result.payload.merge(@controller.settings_payload)
+        execute("renderScan(#{JSON.generate(payload)});")
       end
 
       def execute(script)

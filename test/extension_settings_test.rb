@@ -1,0 +1,134 @@
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+
+require_relative '../seoulspace_obj_exporter/export_options'
+require_relative '../seoulspace_obj_exporter/group_aliases'
+require_relative '../seoulspace_obj_exporter/floor_name'
+require_relative '../seoulspace_obj_exporter/floor_name_settings'
+require_relative '../seoulspace_obj_exporter/excluded_elements'
+require_relative '../seoulspace_obj_exporter/extension_settings'
+
+class ExtensionSettingsTest < Minitest::Test
+  class MemoryStorage
+    attr_reader :values
+
+    def initialize
+      @values = {}
+    end
+
+    def read_default(section, key, default)
+      values.fetch([section, key], default)
+    end
+
+    def write_default(section, key, value)
+      values[[section, key]] = value
+      true
+    end
+  end
+
+  def test_round_trip_through_sketchup_style_global_storage
+    storage = MemoryStorage.new
+    settings = SeoulSpaceObjExporter::ExtensionSettings.new(
+      export_options: { units: 'cm', swap_yz: false },
+      group_aliases: {
+        bounding_box: ['Boundary'],
+        modeling: ['Structure'],
+        rm: ['Rooms']
+      },
+      floor_names: {
+        modeling_ground: ['LEVEL 01'],
+        modeling_basement: ['LOWER 01'],
+        rm_ground: ['ROOM LEVEL 01'],
+        rm_basement: ['ROOM LOWER 01']
+      },
+      excluded_elements: ['Temporary', 'Guide']
+    )
+
+    settings.save(storage)
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal 'cm', loaded.export_options.payload[:units]
+    refute loaded.export_options.payload[:swap_yz]
+    assert_equal ['Boundary'], loaded.group_aliases.payload[:bounding_box]
+    assert_equal ['Structure'], loaded.group_aliases.payload[:modeling]
+    assert_equal ['Rooms'], loaded.group_aliases.payload[:rm]
+    assert_equal ['LEVEL 01'], loaded.floor_names.payload[:modeling_ground]
+    assert_equal ['ROOM LOWER 01'], loaded.floor_names.payload[:rm_basement]
+    assert_equal %w[Temporary Guide], loaded.excluded_elements.payload.map { |rule| rule[:value] }
+    assert loaded.excluded_elements.payload.all? { |rule| rule[:enabled] }
+  end
+
+  def test_invalid_saved_json_uses_defaults
+    storage = MemoryStorage.new
+    storage.write_default(
+      SeoulSpaceObjExporter::ExtensionSettings::SECTION,
+      SeoulSpaceObjExporter::ExtensionSettings::KEY,
+      '{broken'
+    )
+
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal SeoulSpaceObjExporter::ExportOptions::DEFAULTS, loaded.export_options.payload
+    assert_equal SeoulSpaceObjExporter::GroupAliases::DEFAULTS, loaded.group_aliases.payload
+    assert_equal SeoulSpaceObjExporter::FloorNameSettings::DEFAULTS, loaded.floor_names.payload
+    assert_equal SeoulSpaceObjExporter::ExcludedElements::DEFAULTS, loaded.excluded_elements.payload
+  end
+
+  def test_old_empty_exclusion_settings_migrate_to_current_default
+    storage = MemoryStorage.new
+    storage.write_default(
+      SeoulSpaceObjExporter::ExtensionSettings::SECTION,
+      SeoulSpaceObjExporter::ExtensionSettings::KEY,
+      JSON.generate('excluded_elements' => [])
+    )
+
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal SeoulSpaceObjExporter::ExcludedElements::DEFAULTS, loaded.excluded_elements.payload
+    assert loaded.excluded_elements.match?('소방 POI')
+  end
+
+  def test_version_two_automatic_presets_migrate_to_current_default
+    storage = MemoryStorage.new
+    legacy_rules = [
+      { value: 'POI', match_type: 'exact', enabled: false },
+      { value: '소방 POI', match_type: 'exact', enabled: false }
+    ]
+    storage.write_default(
+      SeoulSpaceObjExporter::ExtensionSettings::SECTION,
+      SeoulSpaceObjExporter::ExtensionSettings::KEY,
+      JSON.generate(settings_version: 2, excluded_elements: legacy_rules)
+    )
+
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal SeoulSpaceObjExporter::ExcludedElements::DEFAULTS, loaded.excluded_elements.payload
+  end
+
+  def test_version_two_empty_custom_rules_remain_empty
+    storage = MemoryStorage.new
+    storage.write_default(
+      SeoulSpaceObjExporter::ExtensionSettings::SECTION,
+      SeoulSpaceObjExporter::ExtensionSettings::KEY,
+      JSON.generate(settings_version: 2, excluded_elements: [])
+    )
+
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_empty loaded.excluded_elements.payload
+  end
+
+  def test_exclusion_rule_modes_and_enabled_states_survive_global_storage_round_trip
+    storage = MemoryStorage.new
+    rules = [
+      { value: 'POI', match_type: 'contains', enabled: true },
+      { value: '소방', match_type: 'starts_with', enabled: false }
+    ]
+
+    SeoulSpaceObjExporter::ExtensionSettings.new(excluded_elements: rules).save(storage)
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal rules, loaded.excluded_elements.payload
+  end
+end

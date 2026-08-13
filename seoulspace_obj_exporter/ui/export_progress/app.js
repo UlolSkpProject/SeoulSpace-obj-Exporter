@@ -2,7 +2,8 @@ var icons = {
   pending: '\u25CB',
   running: '\u25CF',
   complete: '\u2713',
-  failed: '\u00D7'
+  failed: '\u00D7',
+  cancelled: '\u2013'
 };
 
 var progressPayload = null;
@@ -13,6 +14,9 @@ function init(payload) {
   progressPayload = payload || { stages: [], jobs: [] };
   terminalResultShown = false;
   running = false;
+  document.getElementById('running-actions').classList.add('hidden');
+  document.getElementById('cancel-button').disabled = false;
+  document.getElementById('cancel-button').textContent = 'Cancel';
   renderStages(progressPayload.stages || []);
   renderProgressCells(progressPayload.jobs || []);
   setText('detail-count', '0 / ' + (progressPayload.jobs || []).length);
@@ -69,12 +73,27 @@ function setStatus(step, status) {
 
 function setRunning(value) {
   running = value === true;
+  document.getElementById('running-actions').classList.toggle('hidden', !running);
+}
+
+function setCancelRequested() {
+  var button = document.getElementById('cancel-button');
+  button.disabled = true;
+  button.textContent = '취소 요청됨';
+  setText('detail-phase', '취소 대기 중');
+  setText('detail-message', '현재 SketchUp Export 호출이 끝나면 남은 작업을 취소합니다.');
 }
 
 function setJobRunning(payload) {
   setCellStatus(payload.index, 'running');
-  setText('detail-phase', 'OBJ 내보내는 중');
+  setText('detail-phase', '내보내기 준비 중');
   setText('detail-count', payload.index + ' / ' + payload.total);
+  setText('detail-message', payload.filename + ' 대상의 가시성을 준비하고 있습니다.');
+  setText('detail-current', payload.filename);
+}
+
+function setJobExporting(payload) {
+  setText('detail-phase', 'OBJ 내보내는 중');
   setText('detail-message', payload.filename + ' 파일을 생성하고 있습니다.');
   setText('detail-current', payload.filename);
 }
@@ -91,6 +110,12 @@ function setJobFailed(payload) {
   setText('detail-count', payload.completed + ' / ' + payload.total);
   setText('detail-message', payload.filename + ' 실패');
   setText('detail-current', payload.error || payload.filename);
+}
+
+function setJobCancelled(payload) {
+  setCellStatus(payload.index, 'cancelled');
+  setText('detail-message', payload.filename + ' 취소됨');
+  setText('detail-current', payload.filename);
 }
 
 function setCellStatus(index, status) {
@@ -139,6 +164,12 @@ window.addEventListener('load', function () {
       if (sketchup.visualReady) sketchup.visualReady();
     });
   });
+});
+
+document.getElementById('cancel-button').addEventListener('click', function () {
+  if (!running) return;
+  setCancelRequested();
+  if (typeof sketchup !== 'undefined' && sketchup.cancelExport) sketchup.cancelExport();
 });
 
 document.addEventListener('dragstart', function (event) {

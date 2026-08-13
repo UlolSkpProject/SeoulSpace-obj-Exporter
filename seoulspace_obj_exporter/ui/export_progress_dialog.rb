@@ -66,6 +66,12 @@ module SeoulSpaceObjExporter
         settle_stage(job.stage)
       end
 
+      def job_exporting(index, job)
+        execute_or_queue(
+          "setJobExporting(#{JSON.generate(job_payload(index, job))});"
+        )
+      end
+
       def job_failed(index, job, message)
         @stage_completed[job.stage] += 1
         @stage_failed[job.stage] = true
@@ -74,17 +80,36 @@ module SeoulSpaceObjExporter
         settle_stage(job.stage)
       end
 
-      def finish(plan, errors, success_count)
+      def job_cancelled(index, job)
+        execute_or_queue(
+          "setJobCancelled(#{JSON.generate(job_payload(index, job))});"
+        )
+      end
+
+      def cancel_requested
+        execute_or_queue('setCancelRequested();')
+      end
+
+      def finish(plan, errors, success_count, cancelled: false)
         @running = false
         STAGES.each do |key, _label|
           next if @stage_totals.fetch(key, 0).zero?
 
-          set_status(key, @stage_failed[key] ? 'failed' : 'complete')
+          status = if @stage_failed[key]
+                     'failed'
+                   elsif @stage_completed[key] >= @stage_totals.fetch(key, 0)
+                     'complete'
+                   elsif cancelled
+                     'cancelled'
+                   else
+                     'complete'
+                   end
+          set_status(key, status)
         end
         payload = {
-          status: errors.empty? ? 'success' : 'error',
-          title: errors.empty? ? 'OBJ Export 완료' : '일부 OBJ Export 실패',
-          message: result_message(plan, success_count, errors),
+          status: cancelled ? 'cancelled' : (errors.empty? ? 'success' : 'error'),
+          title: cancelled ? 'OBJ Export 취소됨' : (errors.empty? ? 'OBJ Export 완료' : '일부 OBJ Export 실패'),
+          message: result_message(plan, success_count, errors, cancelled),
           actions: %w[close openFolder]
         }
         execute_or_queue("setRunning(false);")
@@ -132,14 +157,23 @@ module SeoulSpaceObjExporter
         dlg.add_action_callback('domReady') { handle_dom_ready }
         dlg.add_action_callback('visualReady') { handle_visual_ready }
         dlg.add_action_callback('closeDialog') { close }
+        dlg.add_action_callback('cancelExport') { request_cancel }
         dlg.add_action_callback('openFolder') { @controller.open_export_folder }
-        dlg.set_can_close { !busy? }
+        dlg.set_can_close do
+          request_cancel if busy?
+          true
+        end
         dlg.set_on_closed do
+          @controller.cancel_export if @running
           @dialog = nil
           @dom_ready = false
           @visual_ready = false
         end
         dlg
+      end
+
+      def request_cancel
+        @controller.cancel_export
       end
 
       def reset_state(plan)
@@ -211,8 +245,9 @@ module SeoulSpaceObjExporter
         end
       end
 
-      def result_message(plan, success_count, errors)
+      def result_message(plan, success_count, errors, cancelled)
         lines = ["#{success_count} / #{plan.jobs.length}개 파일을 내보냈습니다.", plan.directory]
+        lines << '진행 중이던 호출 반환 후 남은 작업을 취소했습니다.' if cancelled
         unless errors.empty?
           lines << ''
           errors.first(8).each { |error| lines << "#{error[:filename]}: #{error[:message]}" }

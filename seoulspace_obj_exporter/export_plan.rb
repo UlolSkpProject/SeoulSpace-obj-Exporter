@@ -39,7 +39,7 @@ module SeoulSpaceObjExporter
       [ExportJob.new(
         stage: :bounding_box,
         filename: 'BB.obj',
-        targets: selected.map(&:target)
+        targets: selected.flat_map(&:export_targets)
       )]
     end
 
@@ -53,7 +53,7 @@ module SeoulSpaceObjExporter
         ExportJob.new(
           stage: :structure,
           filename: "#{floor.output_prefix}.obj",
-          targets: group.map(&:target)
+          targets: group.flat_map(&:export_targets)
         )
       end
     end

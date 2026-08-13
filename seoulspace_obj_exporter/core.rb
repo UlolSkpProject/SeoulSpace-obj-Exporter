@@ -7,8 +7,13 @@ module SeoulSpaceObjExporter
   ROOT_PATH = __dir__ unless const_defined?(:ROOT_PATH, false)
 
   require_relative 'floor_name'
+  require_relative 'floor_name_settings'
+  require_relative 'excluded_elements'
+  require_relative 'group_aliases'
   require_relative 'model_scanner'
   require_relative 'export_plan'
+  require_relative 'export_options'
+  require_relative 'extension_settings'
   require_relative 'batch_exporter'
   require_relative 'ui/review_dialog'
   require_relative 'ui/export_progress_dialog'
@@ -19,22 +24,59 @@ module SeoulSpaceObjExporter
         @progress_dialog&.bring_to_front
         return
       end
+      return if @batch_exporter&.busy?
 
-      @scan_result = ModelScanner.new(Sketchup.active_model).scan
+      @scan_result = scan_model
       review_dialog.show(@scan_result)
     rescue StandardError => error
       report_error('모델 검사', error)
     end
 
     def refresh_review
-      @scan_result = ModelScanner.new(Sketchup.active_model).scan
+      @scan_result = scan_model
       review_dialog.refresh(@scan_result)
     rescue StandardError => error
       review_dialog.show_error("모델을 다시 검사하지 못했습니다: #{error.message}")
     end
 
-    def start_export(selected_ids)
+    def export_options_payload
+      current_export_options.payload
+    end
+
+    def settings_payload
+      current_settings.payload.merge(ExtensionSettings.defaults_payload)
+    end
+
+    def update_settings(raw_options, raw_aliases, raw_floor_names, raw_excluded_elements)
+      save_error = nil
+      @settings = ExtensionSettings.new(
+        export_options: raw_options,
+        group_aliases: raw_aliases,
+        floor_names: raw_floor_names,
+        excluded_elements: raw_excluded_elements
+      ).save
+    rescue StandardError => error
+      save_error = error
+    ensure
+      @scan_result = scan_model
+      review_dialog.refresh(@scan_result)
+      review_dialog.show_error("설정을 저장하지 못했습니다: #{save_error.message}") if save_error
+    end
+
+    def update_export_options(raw_options)
+      @settings = ExtensionSettings.new(
+        export_options: raw_options,
+        group_aliases: current_settings.group_aliases.payload,
+        floor_names: current_settings.floor_names.payload,
+        excluded_elements: current_settings.excluded_elements.payload
+      ).save
+      export_options_payload
+    end
+
+    def start_export(selected_ids, raw_options = nil)
       return if @batch_exporter&.busy?
+
+      update_export_options(raw_options) if raw_options
 
       directory = ::UI.select_directory(title: 'SeoulSpace OBJ 저장 폴더 선택')
       return review_dialog.export_cancelled if directory.nil? || directory.empty?
@@ -48,7 +90,9 @@ module SeoulSpaceObjExporter
       @batch_exporter = BatchExporter.new(
         model: Sketchup.active_model,
         plan: plan,
-        progress: @progress_dialog
+        progress: @progress_dialog,
+        export_options: current_export_options,
+        excluded_elements: current_settings.excluded_elements
       )
       @progress_dialog.on_ready do
         @batch_exporter.start
@@ -66,6 +110,12 @@ module SeoulSpaceObjExporter
       ::UI.openURL(file_url(@export_directory))
     rescue StandardError => error
       report_error('폴더 열기', error)
+    end
+
+    def cancel_export
+      cancelled = @batch_exporter&.cancel == true
+      @progress_dialog&.cancel_requested if cancelled
+      cancelled
     end
 
     def register_ui
@@ -88,6 +138,23 @@ module SeoulSpaceObjExporter
     end
 
     private
+
+    def current_export_options
+      current_settings.export_options
+    end
+
+    def current_settings
+      @settings ||= ExtensionSettings.load
+    end
+
+    def scan_model
+      ModelScanner.new(
+        Sketchup.active_model,
+        group_aliases: current_settings.group_aliases,
+        floor_names: current_settings.floor_names,
+        excluded_elements: current_settings.excluded_elements
+      ).scan
+    end
 
     def review_dialog
       @review_dialog ||= UI::ReviewDialog.new(self)

@@ -53,9 +53,11 @@ ul { margin: 0; padding: 0; list-style: none; }
 .running { color: #8ab4f8; font-weight: 700; }
 .complete { color: #3ebc71; }
 .failed { color: #f97066; font-weight: 700; }
+.cancelled { color: #d6a65c; }
 .running > .icon { color: #8ab4f8; }
 .complete > .icon { color: #3ebc71; }
 .failed > .icon { color: #f97066; }
+.cancelled > .icon { color: #d6a65c; }
 
 .detail {
   margin-top: 14px;
@@ -77,17 +79,21 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 .progress-cells {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7px, 1fr));
-  gap: 3px;
+  display: flex;
+  gap: 1px;
   width: 100%;
-  min-height: 10px;
+  height: 12px;
   margin-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid #403f3b;
+  border-radius: 3px;
+  background: #1c1c1b;
 }
 
 .progress-cell {
-  height: 9px;
-  border-radius: 2px;
+  min-width: 0;
+  height: 100%;
+  flex: 1 1 0;
   background: #33322f;
   transition: background .12s ease-out, box-shadow .12s ease-out;
 }
@@ -122,6 +128,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .result.success { border-color: #327a4f; }
 .result.error { border-color: #7a2e2a; }
+.result.cancelled { border-color: #8a6733; }
 .result-title {
   margin-bottom: 6px;
   color: #e8e6e0;
@@ -133,6 +140,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .result.success .result-title { color: #3ebc71; }
 .result.error .result-title { color: #f97066; }
+.result.cancelled .result-title { color: #d6a65c; }
 .result-message {
   min-height: 18px;
   margin-bottom: 10px;
@@ -157,4 +165,22 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-weight: 700;
 }
 .result-actions button:hover { border-color: #327a4f; background: #12261a; }
+.running-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.running-actions button {
+  min-width: 82px;
+  padding: 7px 10px;
+  border: 1px solid #7a2e2a;
+  border-radius: 7px;
+  color: #f4aaa3;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.running-actions button:hover { background: #2d1d1b; }
+.running-actions button:disabled { cursor: default; opacity: .45; }
 .hidden { display: none; }

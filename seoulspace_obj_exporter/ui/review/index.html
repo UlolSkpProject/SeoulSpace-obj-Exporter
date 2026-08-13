@@ -12,7 +12,10 @@
       <h1>내보낼 그룹 확인</h1>
       <p>자동으로 찾은 그룹을 검토하고, 제외할 항목의 체크를 해제하세요.</p>
     </div>
-    <button id="refresh-button" class="button secondary" type="button">새로고침</button>
+    <div class="header-actions">
+      <button id="settings-button" class="icon-button" type="button" title="OBJ 내보내기 설정" aria-label="OBJ 내보내기 설정">&#9881;</button>
+      <button id="refresh-button" class="button secondary" type="button">새로고침</button>
+    </div>
   </header>
 
   <div id="notice" class="notice hidden"></div>
@@ -36,34 +39,248 @@
       <div id="bounding-box-list" class="candidate-list"></div>
     </section>
 
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h2>구조물</h2>
-          <p>같은 층의 복수 후보는 하나의 <code>1F.obj</code> 또는 <code>B1.obj</code>로 합칩니다.</p>
+    <div class="paired-cards">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>구조물</h2>
+            <p>같은 층의 복수 후보는 하나의 <code>1F.obj</code> 또는 <code>B1.obj</code>로 합칩니다.</p>
+          </div>
+          <button class="text-button" data-toggle-kind="structure" type="button">전체 선택/해제</button>
         </div>
-        <button class="text-button" data-toggle-kind="structure" type="button">전체 선택/해제</button>
-      </div>
-      <div class="column-head floor-grid">
-        <span>구분</span><span>층</span><span>발견된 그룹</span>
-      </div>
-      <div id="structure-list" class="floor-list"></div>
-    </section>
+        <div class="column-head floor-grid">
+          <span>구분</span><span>층</span><span>발견된 그룹</span>
+        </div>
+        <div id="structure-list" class="floor-list"></div>
+      </section>
 
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h2>RM</h2>
-          <p>층 그룹의 직속 하위 그룹/컴포넌트를 <code>1F_R1.obj</code> 순서로 출력합니다.</p>
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>RM</h2>
+            <p>층 그룹의 직속 하위 그룹/컴포넌트를 <code>1F_R1.obj</code> 순서로 출력합니다.</p>
+          </div>
+          <button class="text-button" data-toggle-kind="rm" type="button">전체 선택/해제</button>
         </div>
-        <button class="text-button" data-toggle-kind="rm" type="button">전체 선택/해제</button>
-      </div>
-      <div class="column-head floor-grid">
-        <span>구분</span><span>층</span><span>발견된 그룹</span>
-      </div>
-      <div id="rm-list" class="floor-list"></div>
-    </section>
+        <div class="column-head floor-grid">
+          <span>구분</span><span>층</span><span>발견된 그룹</span>
+        </div>
+        <div id="rm-list" class="floor-list"></div>
+      </section>
+    </div>
   </main>
+
+  <div id="options-modal" class="modal-backdrop hidden" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="options-title">
+      <div class="modal-header">
+        <div class="modal-header-leading">
+          <button id="options-back-button" class="modal-back hidden" type="button" aria-label="설정 메뉴로 돌아가기"></button>
+        </div>
+        <div>
+          <div class="eyebrow">Wavefront OBJ</div>
+          <h2 id="options-title">Settings</h2>
+        </div>
+        <button id="options-close-button" class="modal-close" type="button" aria-label="설정 닫기">&times;</button>
+      </div>
+
+      <div class="modal-content">
+        <div id="settings-menu" class="settings-menu">
+          <button class="settings-menu-button" data-settings-page="export" type="button">
+            <strong>1. 내보내기 옵션</strong>
+            <span>OBJ 면, 텍스처, 좌표와 단위를 설정합니다.</span>
+          </button>
+          <button class="settings-menu-button" data-settings-page="groups" type="button">
+            <strong>2. 그룹명 설정</strong>
+            <span>Root 그룹명과 모델링/RM 층 형식을 설정합니다.</span>
+          </button>
+          <button class="settings-menu-button" data-settings-page="exclusions" type="button">
+            <strong>3. 제외 요소 설정</strong>
+            <span>내보내지 않을 그룹/컴포넌트 이름 규칙을 설정합니다.</span>
+          </button>
+        </div>
+
+        <div id="settings-page-export" class="option-panel settings-page hidden">
+          <div class="settings-section-header">
+            <h3>내보내기 옵션</h3>
+            <p>Wavefront OBJ 파일 생성 방식을 설정합니다.</p>
+          </div>
+          <div class="option-list">
+            <label class="option-row">
+              <span>Triangulate All Faces</span>
+              <input id="option-triangulated-faces" type="checkbox">
+            </label>
+            <label class="option-row">
+              <span>Export Two-Sided Faces</span>
+              <input id="option-doublesided-faces" type="checkbox">
+            </label>
+            <label class="option-row">
+              <span>Export Edges</span>
+              <input id="option-edges" type="checkbox">
+            </label>
+            <label class="option-row">
+              <span>Export Texture Maps</span>
+              <input id="option-texture-maps" type="checkbox">
+            </label>
+            <label class="option-row">
+              <span>Swap YZ Coordinates</span>
+              <input id="option-swap-yz" type="checkbox">
+            </label>
+            <label class="option-row option-select-row" for="option-units">
+              <span>Units</span>
+              <select id="option-units">
+                <option value="model">Model Units</option>
+                <option value="inch">Inches</option>
+                <option value="foot">Feet</option>
+                <option value="yard">Yards</option>
+                <option value="mile">Miles</option>
+                <option value="mm">Millimeters</option>
+                <option value="cm">Centimeters</option>
+                <option value="m">Meters</option>
+                <option value="km">Kilometers</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div id="settings-page-groups" class="alias-section settings-page hidden">
+          <div class="alias-section-header">
+            <h3>그룹명 설정</h3>
+            <p>등록한 이름과 일치하는 Root 그룹을 찾습니다.</p>
+          </div>
+
+          <div class="alias-row" data-alias-kind="bounding_box">
+            <label for="alias-bounding-box-select">BoundingBox</label>
+            <div class="alias-combo">
+              <div class="alias-select-line">
+                <select id="alias-bounding-box-select" aria-label="BoundingBox 그룹명"></select>
+                <button class="alias-remove-button" type="button" title="선택한 그룹명 삭제">삭제</button>
+              </div>
+              <div class="alias-add-line">
+                <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
+                <button class="alias-add-button" type="button">추가</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="alias-row" data-alias-kind="modeling">
+            <label for="alias-modeling-select">모델링</label>
+            <div class="alias-combo">
+              <div class="alias-select-line">
+                <select id="alias-modeling-select" aria-label="모델링 그룹명"></select>
+                <button class="alias-remove-button" type="button" title="선택한 그룹명 삭제">삭제</button>
+              </div>
+              <div class="alias-add-line">
+                <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
+                <button class="alias-add-button" type="button">추가</button>
+              </div>
+              <div class="floor-format-block">
+                <div class="floor-format-title">층 형식</div>
+                <div class="floor-name-row compact" data-floor-name-kind="modeling_ground">
+                  <label for="floor-name-modeling-ground-select">지상</label>
+                  <div class="floor-name-combo">
+                    <div class="floor-name-select-line">
+                      <select id="floor-name-modeling-ground-select" aria-label="모델링 지상 층 형식"></select>
+                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
+                    </div>
+                    <div class="floor-name-add-line">
+                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: F01">
+                      <button class="floor-name-add-button" type="button">추가</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="floor-name-row compact" data-floor-name-kind="modeling_basement">
+                  <label for="floor-name-modeling-basement-select">지하</label>
+                  <div class="floor-name-combo">
+                    <div class="floor-name-select-line">
+                      <select id="floor-name-modeling-basement-select" aria-label="모델링 지하 층 형식"></select>
+                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
+                    </div>
+                    <div class="floor-name-add-line">
+                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: B01">
+                      <button class="floor-name-add-button" type="button">추가</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="alias-row" data-alias-kind="rm">
+            <label for="alias-rm-select">RM</label>
+            <div class="alias-combo">
+              <div class="alias-select-line">
+                <select id="alias-rm-select" aria-label="RM 그룹명"></select>
+                <button class="alias-remove-button" type="button" title="선택한 그룹명 삭제">삭제</button>
+              </div>
+              <div class="alias-add-line">
+                <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
+                <button class="alias-add-button" type="button">추가</button>
+              </div>
+              <div class="floor-format-block">
+                <div class="floor-format-title">층 형식</div>
+                <div class="floor-name-row compact" data-floor-name-kind="rm_ground">
+                  <label for="floor-name-rm-ground-select">지상</label>
+                  <div class="floor-name-combo">
+                    <div class="floor-name-select-line">
+                      <select id="floor-name-rm-ground-select" aria-label="RM 지상 층 형식"></select>
+                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
+                    </div>
+                    <div class="floor-name-add-line">
+                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: 01F RM">
+                      <button class="floor-name-add-button" type="button">추가</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="floor-name-row compact" data-floor-name-kind="rm_basement">
+                  <label for="floor-name-rm-basement-select">지하</label>
+                  <div class="floor-name-combo">
+                    <div class="floor-name-select-line">
+                      <select id="floor-name-rm-basement-select" aria-label="RM 지하 층 형식"></select>
+                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
+                    </div>
+                    <div class="floor-name-add-line">
+                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: B01 RM">
+                      <button class="floor-name-add-button" type="button">추가</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="settings-page-exclusions" class="exclusion-section settings-page hidden">
+          <div class="exclusion-section-header">
+            <h3>내보내기 제외 요소</h3>
+            <p>활성화한 이름 규칙과 일치하는 그룹/컴포넌트는 목록에 비활성 행으로 표시하고 OBJ에는 포함하지 않습니다.</p>
+          </div>
+          <div class="exclusion-editor">
+            <div id="excluded-rule-list" class="excluded-rule-list"></div>
+            <div class="exclusion-add-line">
+              <input id="excluded-element-input" type="text" maxlength="80" placeholder="제외할 그룹/컴포넌트 이름">
+              <select id="excluded-match-type" aria-label="새 제외 요소 일치 방식">
+                <option value="exact">완전 일치</option>
+                <option value="contains">포함</option>
+                <option value="starts_with">로 시작</option>
+                <option value="ends_with">로 끝</option>
+              </select>
+              <button id="excluded-element-add-button" type="button">추가</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <div class="modal-actions-left">
+          <button id="options-reset-button" class="button secondary reset-button hidden" type="button">기본값으로 되돌리기</button>
+        </div>
+        <div class="modal-actions-right">
+          <button id="options-cancel-button" class="button secondary" type="button">취소</button>
+          <button id="options-apply-button" class="button primary hidden" type="button">적용</button>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <footer class="footer">
     <div id="selection-count">0개 후보 선택됨</div>
