@@ -84,15 +84,29 @@ module SeoulSpaceObjExporter
     end
 
     def export_job(job)
-      @context.ensure_root
       @excluded_visibility.prepare(job.targets)
-      @context.select(job.targets.map(&:entity))
+      select_targets_in_parent_context(job.targets)
       return if cancel_requested?
 
       @progress.job_exporting(@index, job)
       @adapter.export(job, @plan.directory)
     ensure
       @excluded_visibility.clear
+    end
+
+    def select_targets_in_parent_context(targets)
+      targets = Array(targets)
+      raise '내보낼 대상이 없습니다.' if targets.empty?
+
+      parent_paths = targets.map { |target| Array(target.instance_path)[0...-1] }
+      parent_path = parent_paths.first
+      unless parent_paths.all? { |path| path == parent_path }
+        raise '하나의 OBJ에 포함될 대상들의 부모 ActivePath가 서로 다릅니다.'
+      end
+
+      @model.selection.clear
+      @model.active_path = parent_path.empty? ? nil : parent_path
+      @model.selection.add(targets.map(&:entity))
     end
 
     def notify_failure(job, error)
