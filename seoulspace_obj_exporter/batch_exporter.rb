@@ -19,11 +19,8 @@ module SeoulSpaceObjExporter
       @busy = false
       @cancel_requested = false
       @context = ModelContextSession.new(model)
-      @visibility = VisibilitySession.new(model)
+      @excluded_visibility = ExcludedVisibilitySession.new(model, excluded_elements)
       @adapter = ObjExportAdapter.new(model, export_options.exporter_options)
-      @visibility_plans = VisibilityPlanner.new(
-        model: model, jobs: plan.jobs, excluded_elements: excluded_elements
-      ).build
     end
 
     def busy?
@@ -47,7 +44,7 @@ module SeoulSpaceObjExporter
       @busy = true
       @cancel_requested = false
       @context.start
-      @visibility.start
+      @excluded_visibility.start
       @progress.begin_export(@plan)
       schedule_next
       true
@@ -88,12 +85,14 @@ module SeoulSpaceObjExporter
 
     def export_job(job)
       @context.ensure_root
-      @visibility.apply(@visibility_plans.fetch(@index))
-      @context.clear_selection
+      @excluded_visibility.prepare(job.targets)
+      @context.select(job.targets.map(&:entity))
       return if cancel_requested?
 
       @progress.job_exporting(@index, job)
       @adapter.export(job, @plan.directory)
+    ensure
+      @excluded_visibility.clear
     end
 
     def notify_failure(job, error)
@@ -106,9 +105,9 @@ module SeoulSpaceObjExporter
       return unless @busy
 
       begin
-        @visibility.finish
+        @excluded_visibility.finish
       rescue StandardError => error
-        errors << error_entry(nil, error, filename: '(가시성 복원)')
+        errors << error_entry(nil, error, filename: '(제외 요소 가시성 복원)')
       ensure
         @context.finish
         @busy = false
