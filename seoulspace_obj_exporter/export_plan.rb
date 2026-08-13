@@ -20,16 +20,28 @@ module SeoulSpaceObjExporter
   class ExportPlan
     attr_reader :directory, :jobs
 
-    def self.build(scan_result, selected_ids, directory)
-      new(directory, build_jobs(scan_result.selected(selected_ids)))
+    def self.build(selection, directory)
+      candidates = selection.respond_to?(:candidates) ? selection.candidates : Array(selection)
+      new(directory, jobs_for(candidates))
     end
 
-    def self.build_jobs(candidates)
+    def self.jobs_for(candidates)
       jobs = []
       jobs.concat(bounding_box_jobs(candidates))
       jobs.concat(structure_jobs(candidates))
       jobs.concat(rm_jobs(candidates))
       jobs
+    end
+
+    def self.summary_for(selection)
+      candidates = selection.respond_to?(:candidates) ? selection.candidates : Array(selection)
+      jobs = jobs_for(candidates)
+      {
+        bounding_box_count: jobs.count { |job| job.stage == :bounding_box },
+        structure_count: jobs.count { |job| job.stage == :structure },
+        rm_zone_count: jobs.count { |job| job.stage == :rm },
+        total: jobs.length
+      }
     end
 
     def self.bounding_box_jobs(candidates)
@@ -76,7 +88,7 @@ module SeoulSpaceObjExporter
       end
     end
 
-    private_class_method :build_jobs, :bounding_box_jobs, :structure_jobs, :rm_jobs
+    private_class_method :bounding_box_jobs, :structure_jobs, :rm_jobs
 
     def initialize(directory, jobs)
       @directory = File.expand_path(directory)

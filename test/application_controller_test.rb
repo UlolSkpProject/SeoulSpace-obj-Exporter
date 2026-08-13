@@ -1,0 +1,116 @@
+# frozen_string_literal: true
+
+require 'minitest/autorun'
+require_relative '../seoulspace_obj_exporter/name_rules'
+require_relative '../seoulspace_obj_exporter/group_aliases'
+require_relative '../seoulspace_obj_exporter/excluded_elements'
+require_relative '../seoulspace_obj_exporter/floor_name'
+require_relative '../seoulspace_obj_exporter/floor_name_settings'
+require_relative '../seoulspace_obj_exporter/export_options'
+require_relative '../seoulspace_obj_exporter/extension_settings'
+require_relative '../seoulspace_obj_exporter/scan_models'
+require_relative '../seoulspace_obj_exporter/selection_resolver'
+require_relative '../seoulspace_obj_exporter/export_plan'
+require_relative '../seoulspace_obj_exporter/application_controller'
+
+class ApplicationControllerTest < Minitest::Test
+  class MemoryStorage
+    attr_reader :value
+
+    def read_default(*args)
+      args.fetch(2)
+    end
+
+    def write_default(_section, _key, value)
+      @value = value
+      true
+    end
+  end
+
+  class FakeReview
+    attr_reader :reviews, :resolutions, :errors
+
+    def initialize
+      @reviews = []
+      @resolutions = []
+      @errors = []
+    end
+
+    def render_review(payload)
+      reviews << payload
+    end
+
+    def apply_selection_resolution(payload)
+      resolutions << payload
+    end
+
+    def show_error(message)
+      errors << message
+    end
+  end
+
+  class TestController < SeoulSpaceObjExporter::ApplicationController
+    attr_reader :rescan_count
+
+    private
+
+    def rescan
+      @rescan_count = (rescan_count || 0) + 1
+      @scan_sequence = @scan_sequence.to_i + 1
+      @scan_token = "scan-#{@scan_sequence}"
+      @scan_result ||= SeoulSpaceObjExporter::ScanResult.new([])
+    end
+
+    def review_payload
+      { scan_token: @scan_token }
+    end
+  end
+
+  def test_every_settings_section_saves_and_rescans
+    storage = MemoryStorage.new
+    review = FakeReview.new
+    controller = TestController.new(model_provider: -> { Object.new }, storage: storage)
+    controller.instance_variable_set(:@review_dialog, review)
+
+    controller.update_settings('export', { units: 'cm', swap_yz: false })
+    controller.update_settings('groups', {
+      group_aliases: { bounding_box: ['Boundary'], modeling: ['Structure'], rm: ['Rooms'] },
+      floor_names: SeoulSpaceObjExporter::FloorNameSettings.new.payload
+    })
+    controller.update_settings('exclusions', {
+      excluded_elements: [{ value: 'POI', match_type: 'contains', enabled: true }]
+    })
+
+    assert_equal 3, controller.rescan_count
+    assert_equal 3, review.reviews.length
+    assert_equal 4, JSON.parse(storage.value)['settings_version']
+  end
+
+  def test_selection_resolution_rejects_stale_token_and_reports_current_counts
+    review = FakeReview.new
+    controller = TestController.new(model_provider: -> { Object.new }, storage: MemoryStorage.new)
+    controller.instance_variable_set(:@review_dialog, review)
+    candidate = candidate_fixture
+    controller.instance_variable_set(:@scan_result, SeoulSpaceObjExporter::ScanResult.new([candidate]))
+    controller.instance_variable_set(:@scan_token, 'scan-4')
+
+    controller.resolve_selection('scan-old', 1, [candidate.id])
+    controller.resolve_selection('scan-4', 2, [candidate.id])
+
+    refute review.resolutions[0][:valid]
+    assert review.resolutions[1][:valid]
+    assert_equal 1, review.resolutions[1].dig(:summary, :structure_count)
+    assert_equal [candidate.id], review.resolutions[1][:frontier_ids]
+  end
+
+  private
+
+  def candidate_fixture
+    floor = SeoulSpaceObjExporter::FloorName.new(:ground, 1)
+    target = SeoulSpaceObjExporter::ExportTarget.new(entity: Object.new, instance_path: [])
+    SeoulSpaceObjExporter::ScanCandidate.new(
+      id: 'structure:1', kind: :structure, entity: Object.new,
+      path: 'Modeling/1F', floor: floor, target: target
+    )
+  end
+end

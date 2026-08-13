@@ -147,115 +147,7 @@
             <h3>그룹명 설정</h3>
             <p>활성화한 이름 규칙과 일치하는 Root 그룹을 찾습니다.</p>
           </div>
-
-          <div class="alias-row" data-alias-kind="bounding_box">
-            <label>BoundingBox</label>
-            <div class="alias-combo">
-              <ul class="alias-rule-list" aria-label="BoundingBox 그룹명 규칙"></ul>
-              <div class="alias-add-line">
-                <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
-                <select class="alias-match-type" aria-label="새 BoundingBox 그룹명 일치 방식">
-                  <option value="exact">완전 일치</option>
-                  <option value="contains">포함</option>
-                  <option value="starts_with">로 시작</option>
-                  <option value="ends_with">로 끝</option>
-                </select>
-                <button class="alias-add-button" type="button">추가</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="alias-row" data-alias-kind="modeling">
-            <label>모델링</label>
-            <div class="alias-combo">
-              <ul class="alias-rule-list" aria-label="모델링 그룹명 규칙"></ul>
-              <div class="alias-add-line">
-                <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
-                <select class="alias-match-type" aria-label="새 모델링 그룹명 일치 방식">
-                  <option value="exact">완전 일치</option>
-                  <option value="contains">포함</option>
-                  <option value="starts_with">로 시작</option>
-                  <option value="ends_with">로 끝</option>
-                </select>
-                <button class="alias-add-button" type="button">추가</button>
-              </div>
-              <div class="floor-format-block">
-                <div class="floor-format-title">층 형식</div>
-                <div class="floor-name-row compact" data-floor-name-kind="modeling_ground">
-                  <label for="floor-name-modeling-ground-select">지상</label>
-                  <div class="floor-name-combo">
-                    <div class="floor-name-select-line">
-                      <select id="floor-name-modeling-ground-select" aria-label="모델링 지상 층 형식"></select>
-                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
-                    </div>
-                    <div class="floor-name-add-line">
-                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: F01">
-                      <button class="floor-name-add-button" type="button">추가</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="floor-name-row compact" data-floor-name-kind="modeling_basement">
-                  <label for="floor-name-modeling-basement-select">지하</label>
-                  <div class="floor-name-combo">
-                    <div class="floor-name-select-line">
-                      <select id="floor-name-modeling-basement-select" aria-label="모델링 지하 층 형식"></select>
-                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
-                    </div>
-                    <div class="floor-name-add-line">
-                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: B01">
-                      <button class="floor-name-add-button" type="button">추가</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="alias-row" data-alias-kind="rm">
-            <label>RM</label>
-            <div class="alias-combo">
-              <ul class="alias-rule-list" aria-label="RM 그룹명 규칙"></ul>
-              <div class="alias-add-line">
-                <input class="alias-input" type="text" maxlength="80" placeholder="새 그룹명 입력">
-                <select class="alias-match-type" aria-label="새 RM 그룹명 일치 방식">
-                  <option value="exact">완전 일치</option>
-                  <option value="contains">포함</option>
-                  <option value="starts_with">로 시작</option>
-                  <option value="ends_with">로 끝</option>
-                </select>
-                <button class="alias-add-button" type="button">추가</button>
-              </div>
-              <div class="floor-format-block">
-                <div class="floor-format-title">층 형식</div>
-                <div class="floor-name-row compact" data-floor-name-kind="rm_ground">
-                  <label for="floor-name-rm-ground-select">지상</label>
-                  <div class="floor-name-combo">
-                    <div class="floor-name-select-line">
-                      <select id="floor-name-rm-ground-select" aria-label="RM 지상 층 형식"></select>
-                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
-                    </div>
-                    <div class="floor-name-add-line">
-                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: 01F RM">
-                      <button class="floor-name-add-button" type="button">추가</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="floor-name-row compact" data-floor-name-kind="rm_basement">
-                  <label for="floor-name-rm-basement-select">지하</label>
-                  <div class="floor-name-combo">
-                    <div class="floor-name-select-line">
-                      <select id="floor-name-rm-basement-select" aria-label="RM 지하 층 형식"></select>
-                      <button class="floor-name-remove-button" type="button" title="선택한 층 형식 삭제">삭제</button>
-                    </div>
-                    <div class="floor-name-add-line">
-                      <input class="floor-name-input" type="text" maxlength="80" placeholder="예: B01 RM">
-                      <button class="floor-name-add-button" type="button">추가</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <div id="group-settings-fields"></div>
         </div>
 
         <div id="settings-page-exclusions" class="exclusion-section settings-page hidden">
@@ -300,6 +192,10 @@
   </footer>
 
   <script src="../shared/external_file_drop_guard.js"></script>
+  <script src="state.js"></script>
+  <script src="bridge.js"></script>
+  <script src="tree.js"></script>
+  <script src="settings.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

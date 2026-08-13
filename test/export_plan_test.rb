@@ -51,8 +51,6 @@ class ExportPlanTest < Minitest::Test
   end
 
   def build_plan(candidates)
-    scan_result = Object.new
-    scan_result.define_singleton_method(:selected) { |_ids| candidates }
-    SeoulSpaceObjExporter::ExportPlan.build(scan_result, [], '.')
+    SeoulSpaceObjExporter::ExportPlan.build(candidates, '.')
   end
 end

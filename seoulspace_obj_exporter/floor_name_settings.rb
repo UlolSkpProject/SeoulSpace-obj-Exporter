@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 # encoding: UTF-8
 
+require_relative 'name_rules'
+
 module SeoulSpaceObjExporter
   class FloorNameSettings
     KEYS = %i[modeling_ground modeling_basement rm_ground rm_basement].freeze
@@ -92,7 +94,7 @@ module SeoulSpaceObjExporter
     end
 
     def normalize_name(value)
-      value.to_s.strip.downcase.gsub(/[\s_\-]+/, '')
+      NameNormalizer.call(value)
     end
 
     def match_number(normalized_value, sample)

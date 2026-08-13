@@ -27,6 +27,12 @@ class ExtensionSettingsTest < Minitest::Test
     end
   end
 
+  class FailingStorage < MemoryStorage
+    def write_default(*)
+      false
+    end
+  end
+
   def test_round_trip_through_sketchup_style_global_storage
     storage = MemoryStorage.new
     settings = SeoulSpaceObjExporter::ExtensionSettings.new(
@@ -162,5 +168,88 @@ class ExtensionSettingsTest < Minitest::Test
     loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
 
     assert_equal formats, loaded.floor_names.payload
+  end
+
+  def test_version_three_settings_migrate_losslessly_to_version_four
+    storage = MemoryStorage.new
+    legacy = {
+      settings_version: 3,
+      export_options: { units: 'cm', swap_yz: false, texture_maps: true },
+      group_aliases: {
+        bounding_box: [{ value: 'Boundary', match_type: 'contains', enabled: true }],
+        modeling: [{ value: 'MD', match_type: 'exact', enabled: false }],
+        rm: [{ value: 'Rooms', match_type: 'starts_with', enabled: true }]
+      },
+      floor_names: {
+        modeling_ground: { values: ['1F', 'F01'], selected: 'F01' },
+        modeling_basement: { values: ['B1'], selected: 'B1' },
+        rm_ground: { values: ['1F RM'], selected: '1F RM' },
+        rm_basement: { values: ['B1 RM'], selected: 'B1 RM' }
+      },
+      excluded_elements: [{ value: 'POI', match_type: 'contains', enabled: true }]
+    }
+    storage.write_default(self.class.settings_section, self.class.settings_key, JSON.generate(legacy))
+
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+    persisted = JSON.parse(storage.values.fetch([self.class.settings_section, self.class.settings_key]))
+
+    assert_equal 4, persisted['settings_version']
+    assert_equal 'cm', loaded.export_options.payload[:units]
+    refute loaded.export_options.payload[:swap_yz]
+    assert_equal legacy[:group_aliases], loaded.group_aliases.payload
+    assert_equal legacy[:floor_names], loaded.floor_names.payload
+    assert_equal legacy[:excluded_elements], loaded.excluded_elements.payload
+    assert_equal JSON.parse(JSON.generate(legacy[:group_aliases])), persisted.dig('name_rules', 'groups')
+    assert_equal legacy[:excluded_elements].map { |rule| rule.transform_keys(&:to_s) }, persisted.dig('name_rules', 'exclusions')
+  end
+
+  def test_version_one_and_two_custom_values_survive_v4_migration
+    [1, 2].each do |version|
+      storage = MemoryStorage.new
+      legacy = {
+        settings_version: version,
+        export_options: { units: 'km', texture_maps: false },
+        group_aliases: { bounding_box: ['Bounds'], modeling: ['Building'], rm: ['Zones'] },
+        floor_names: {
+          modeling_ground: ['LEVEL 01'], modeling_basement: ['LOWER 01'],
+          rm_ground: ['ROOM 01'], rm_basement: ['ROOM LOWER 01']
+        },
+        excluded_elements: [{ value: 'Custom', match_type: 'ends_with', enabled: true }]
+      }
+      storage.write_default(self.class.settings_section, self.class.settings_key, JSON.generate(legacy))
+
+      loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+      assert_equal 'km', loaded.export_options.payload[:units]
+      refute loaded.export_options.payload[:texture_maps]
+      assert_equal 'Bounds', loaded.group_aliases.payload[:bounding_box][0][:value]
+      assert_equal 'LEVEL 01', loaded.floor_names.payload[:modeling_ground][:selected]
+      assert_equal legacy[:excluded_elements], loaded.excluded_elements.payload
+      persisted = storage.values.fetch([self.class.settings_section, self.class.settings_key])
+      assert_equal 4, JSON.parse(persisted)['settings_version']
+    end
+  end
+
+  def test_failed_v4_migration_keeps_converted_settings_in_memory_with_warning
+    storage = FailingStorage.new
+    storage.values[[self.class.settings_section, self.class.settings_key]] = JSON.generate(
+      settings_version: 3,
+      export_options: { units: 'mm' },
+      group_aliases: { bounding_box: ['Boundary'], modeling: ['Structure'], rm: ['Rooms'] }
+    )
+
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal 'mm', loaded.export_options.payload[:units]
+    assert_equal 'Boundary', loaded.group_aliases.payload[:bounding_box][0][:value]
+    assert_match(/v4/, loaded.migration_warning)
+  end
+
+  def self.settings_section
+    SeoulSpaceObjExporter::ExtensionSettings::SECTION
+  end
+
+  def self.settings_key
+    SeoulSpaceObjExporter::ExtensionSettings::KEY
   end
 end

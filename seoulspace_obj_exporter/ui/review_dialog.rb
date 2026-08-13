@@ -12,21 +12,25 @@ module SeoulSpaceObjExporter
       def initialize(controller)
         @controller = controller
         @dialog = nil
-        @scan_result = nil
+        @payload = nil
         @dom_ready = false
       end
 
-      def show(scan_result)
-        @scan_result = scan_result
+      def show(payload)
+        @payload = payload
         @dom_ready = false
         dialog.set_file(File.join(__dir__, 'review', 'index.html'))
         dialog.show
         dialog.set_size(WIDTH, HEIGHT)
       end
 
-      def refresh(scan_result)
-        @scan_result = scan_result
-        push_payload
+      def render_review(payload)
+        @payload = payload
+        execute("renderReview(#{JSON.generate(payload)});")
+      end
+
+      def apply_selection_resolution(payload)
+        execute("applySelectionResolution(#{JSON.generate(payload)});")
       end
 
       def export_cancelled(message = nil)
@@ -72,11 +76,14 @@ module SeoulSpaceObjExporter
           push_payload
         end
         dlg.add_action_callback('refreshScan') { @controller.refresh_review }
-        dlg.add_action_callback('updateSettings') do |_context, options, aliases, floor_names, excluded_elements|
-          @controller.update_settings(options, aliases, floor_names, excluded_elements)
+        dlg.add_action_callback('updateSettings') do |_context, section, values|
+          @controller.update_settings(section, values)
         end
-        dlg.add_action_callback('startExport') do |_context, selected_ids, options|
-          @controller.start_export(Array(selected_ids), options)
+        dlg.add_action_callback('resolveSelection') do |_context, scan_token, revision, checked_ids|
+          @controller.resolve_selection(scan_token, revision, Array(checked_ids))
+        end
+        dlg.add_action_callback('startExport') do |_context, scan_token, checked_ids|
+          @controller.start_export(scan_token, Array(checked_ids))
         end
         dlg.add_action_callback('closeDialog') { close }
         dlg.set_on_closed do
@@ -87,10 +94,9 @@ module SeoulSpaceObjExporter
       end
 
       def push_payload
-        return unless @dom_ready && @scan_result
+        return unless @dom_ready && @payload
 
-        payload = @scan_result.payload.merge(@controller.settings_payload)
-        execute("renderScan(#{JSON.generate(payload)});")
+        execute("renderReview(#{JSON.generate(@payload)});")
       end
 
       def execute(script)
