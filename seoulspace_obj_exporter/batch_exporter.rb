@@ -123,6 +123,7 @@ module SeoulSpaceObjExporter
       rescue StandardError => error
         errors << error_entry(nil, error, filename: '(제외 요소 가시성 복원)')
       ensure
+        @context.ensure_root
         @context.finish
         @busy = false
         @progress.finish(@plan, errors, success_count, cancelled: cancel_requested?)
