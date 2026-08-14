@@ -3,7 +3,7 @@
 
   var app = global.ObjHelper;
   var DEFAULT_GROUP_CONFIG = [
-    { key: 'bounding_box', label: 'BoundingBox', floors: [] },
+    { key: 'bounding_box', label: 'Bounding Box', floors: [] },
     { key: 'modeling', label: '모델링', floors: [
       { key: 'modeling_ground', label: '지상', placeholder: '예: F01' },
       { key: 'modeling_basement', label: '지하', placeholder: '예: B01' }
@@ -110,7 +110,7 @@
       block.className = 'floor-format-block';
       var title = document.createElement('div');
       title.className = 'floor-format-title';
-      title.textContent = '층 형식';
+      title.textContent = '층 이름 형식';
       block.appendChild(title);
       config.floors.forEach(function (floor) { block.appendChild(floorRow(floor)); });
       combo.appendChild(block);
@@ -307,7 +307,7 @@
 
   function showMenu() {
     app.state.activeSettingsPage = null;
-    app.setText('options-title', 'Settings');
+    app.setText('options-title', '설정');
     document.getElementById('settings-menu').classList.remove('hidden');
     document.querySelectorAll('.settings-page').forEach(function (page) { page.classList.add('hidden'); });
     document.getElementById('options-back-button').classList.add('hidden');
