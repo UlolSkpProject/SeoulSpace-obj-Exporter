@@ -111,7 +111,7 @@ module SeoulSpaceObjExporter
         end
         payload = {
           status: cancelled ? 'cancelled' : (errors.empty? ? 'success' : 'error'),
-          title: cancelled ? 'OBJ Export 취소됨' : (errors.empty? ? 'OBJ Export 완료' : '일부 OBJ Export 실패'),
+          title: cancelled ? 'OBJ 내보내기 취소됨' : (errors.empty? ? 'OBJ 내보내기 완료' : '일부 OBJ 내보내기 실패'),
           message: result_message(plan, success_count, errors, cancelled),
           actions: %w[close openFolder]
         }
@@ -260,7 +260,7 @@ module SeoulSpaceObjExporter
 
       def result_message(plan, success_count, errors, cancelled)
         lines = ["#{success_count} / #{plan.jobs.length}개 파일을 내보냈습니다.", plan.directory]
-        lines << '진행 중이던 호출 반환 후 남은 작업을 취소했습니다.' if cancelled
+        lines << '현재 파일 저장이 끝난 뒤 남은 작업을 취소했습니다.' if cancelled
         unless errors.empty?
           lines << ''
           errors.first(8).each { |error| lines << "#{error[:filename]}: #{error[:message]}" }
