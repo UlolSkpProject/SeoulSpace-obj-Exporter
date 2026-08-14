@@ -35,7 +35,7 @@ module SeoulSpaceObjExporter
 
     def exporter_options
       @values.merge(
-        selectionset_only: false,
+        selectionset_only: true,
         show_summary: false
       )
     end
