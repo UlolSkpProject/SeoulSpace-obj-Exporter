@@ -65,7 +65,7 @@
     app.setText('summary-structure', summary.structure_count || 0);
     app.setText('summary-rm-zone', summary.rm_zone_count || 0);
     app.setText('summary-total', summary.total || 0);
-    app.setText('selection-count', (payload.frontier_ids || []).length + '개 후보 선택됨');
+    app.setText('selection-count', (payload.frontier_ids || []).length + '개 항목 선택됨');
 
     var rootSummaries = payload.root_summaries || {};
     document.querySelectorAll('.tree-node.root-node').forEach(function (node) {
