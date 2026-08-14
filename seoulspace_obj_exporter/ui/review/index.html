@@ -9,8 +9,8 @@
   <header class="header">
     <div>
       <div class="eyebrow">OBJ Helper</div>
-      <h1>내보낼 그룹 확인</h1>
-      <p>자동으로 찾은 그룹을 검토하고, 제외할 항목의 체크를 해제하세요.</p>
+      <h1>내보낼 항목 확인</h1>
+      <p>자동으로 찾은 항목을 확인하고 필요한 항목만 선택하세요.</p>
     </div>
     <div class="header-actions">
       <button id="settings-button" class="icon-button" type="button" title="OBJ 내보내기 설정" aria-label="OBJ 내보내기 설정">&#9881;</button>
@@ -23,8 +23,8 @@
   <main>
     <section class="summary" aria-label="검사 요약">
       <div><strong id="summary-bb">0</strong><span>Bounding Box</span></div>
-      <div><strong id="summary-structure">0</strong><span>구조물 후보</span></div>
-      <div class="summary-combined"><strong><span id="summary-rm-floor">0</span>개 RM 후보 내 <span id="summary-rm-zone">0</span>개 구역</strong></div>
+      <div><strong id="summary-structure">0</strong><span>구조물</span></div>
+      <div class="summary-combined"><strong><span id="summary-rm-floor">0</span>개 RM 층 · <span id="summary-rm-zone">0</span>개 구역</strong></div>
       <div><strong id="summary-total">0</strong><span>전체</span></div>
     </section>
 
@@ -32,7 +32,7 @@
       <div class="card-header">
         <div>
           <h2>Bounding Box</h2>
-          <p>선택한 후보를 하나의 <code>BB.obj</code>로 출력합니다.</p>
+          <p>선택한 항목을 하나의 <code>BB.obj</code>로 내보냅니다.</p>
         </div>
         <button class="text-button" data-toggle-kind="bounding_box" type="button">전체 선택/해제</button>
       </div>
@@ -44,7 +44,7 @@
         <div class="card-header">
           <div>
             <h2>구조물</h2>
-            <p>같은 층의 복수 후보는 하나의 <code>1F.obj</code> 또는 <code>B1.obj</code>로 합칩니다.</p>
+            <p>같은 층의 여러 항목은 하나의 <code>1F.obj</code> 또는 <code>B1.obj</code>로 합쳐 내보냅니다.</p>
           </div>
           <button class="text-button" data-toggle-kind="structure" type="button">전체 선택/해제</button>
         </div>
@@ -58,7 +58,7 @@
         <div class="card-header">
           <div>
             <h2>RM</h2>
-            <p>층 그룹의 직속 하위 그룹/컴포넌트를 <code>1F_R1.obj</code> 순서로 출력합니다.</p>
+            <p>각 층의 직속 하위 그룹/컴포넌트를 <code>1F_R1.obj</code> 순서로 내보냅니다.</p>
           </div>
           <button class="text-button" data-toggle-kind="rm" type="button">전체 선택/해제</button>
         </div>
@@ -78,7 +78,7 @@
         </div>
         <div>
           <div class="eyebrow">Wavefront OBJ</div>
-          <h2 id="options-title">Settings</h2>
+          <h2 id="options-title">설정</h2>
         </div>
         <button id="options-close-button" class="modal-close" type="button" aria-label="설정 닫기">&times;</button>
       </div>
@@ -87,11 +87,11 @@
         <div id="settings-menu" class="settings-menu">
           <button class="settings-menu-button" data-settings-page="export" type="button">
             <strong>내보내기 옵션</strong>
-            <span>OBJ 면, 텍스처, 좌표와 단위를 설정합니다.</span>
+            <span>OBJ의 면, 텍스처, 좌표와 단위를 설정합니다.</span>
           </button>
           <button class="settings-menu-button" data-settings-page="groups" type="button">
             <strong>그룹명 설정</strong>
-            <span>Root 그룹명과 모델링/RM 층 형식을 설정합니다.</span>
+            <span>최상위 그룹 이름과 구조물/RM 층 이름 형식을 설정합니다.</span>
           </button>
           <button class="settings-menu-button" data-settings-page="exclusions" type="button">
             <strong>제외 요소 설정</strong>
@@ -102,41 +102,41 @@
         <div id="settings-page-export" class="option-panel settings-page hidden">
           <div class="settings-section-header">
             <h3>내보내기 옵션</h3>
-            <p>Wavefront OBJ 파일 생성 방식을 설정합니다.</p>
+            <p>OBJ 파일 생성 방식을 설정합니다.</p>
           </div>
           <div class="option-list">
             <label class="option-row">
-              <span>Triangulate All Faces</span>
+              <span>모든 면 삼각분할</span>
               <input id="option-triangulated-faces" type="checkbox">
             </label>
             <label class="option-row">
-              <span>Export Two-Sided Faces</span>
+              <span>양면 내보내기</span>
               <input id="option-doublesided-faces" type="checkbox">
             </label>
             <label class="option-row">
-              <span>Export Edges</span>
+              <span>선 내보내기</span>
               <input id="option-edges" type="checkbox">
             </label>
             <label class="option-row">
-              <span>Export Texture Maps</span>
+              <span>텍스처 맵 내보내기</span>
               <input id="option-texture-maps" type="checkbox">
             </label>
             <label class="option-row">
-              <span>Swap YZ Coordinates</span>
+              <span>Y/Z 좌표 교환</span>
               <input id="option-swap-yz" type="checkbox">
             </label>
             <label class="option-row option-select-row" for="option-units">
-              <span>Units</span>
+              <span>단위</span>
               <select id="option-units">
-                <option value="model">Model Units</option>
-                <option value="inch">Inches</option>
-                <option value="foot">Feet</option>
-                <option value="yard">Yards</option>
-                <option value="mile">Miles</option>
-                <option value="mm">Millimeters</option>
-                <option value="cm">Centimeters</option>
-                <option value="m">Meters</option>
-                <option value="km">Kilometers</option>
+                <option value="model">모델 단위</option>
+                <option value="inch">인치</option>
+                <option value="foot">피트</option>
+                <option value="yard">야드</option>
+                <option value="mile">마일</option>
+                <option value="mm">밀리미터</option>
+                <option value="cm">센티미터</option>
+                <option value="m">미터</option>
+                <option value="km">킬로미터</option>
               </select>
             </label>
           </div>
@@ -145,7 +145,7 @@
         <div id="settings-page-groups" class="alias-section settings-page hidden">
           <div class="alias-section-header">
             <h3>그룹명 설정</h3>
-            <p>활성화한 이름 규칙과 일치하는 Root 그룹을 찾습니다.</p>
+            <p>활성화한 이름 규칙으로 최상위 그룹을 찾습니다.</p>
           </div>
           <div id="group-settings-fields"></div>
         </div>
@@ -153,7 +153,7 @@
         <div id="settings-page-exclusions" class="exclusion-section settings-page hidden">
           <div class="exclusion-section-header">
             <h3>내보내기 제외 요소</h3>
-            <p>활성화한 이름 규칙과 일치하는 그룹/컴포넌트는 목록에 비활성 행으로 표시하고 OBJ에는 포함하지 않습니다.</p>
+            <p>활성화한 이름 규칙과 일치하는 그룹/컴포넌트는 목록에 제외 항목으로 표시되며 OBJ에 포함되지 않습니다.</p>
           </div>
           <div class="exclusion-editor">
             <div id="excluded-rule-list" class="excluded-rule-list"></div>
@@ -184,10 +184,10 @@
   </div>
 
   <footer class="footer">
-    <div id="selection-count">0개 후보 선택됨</div>
+    <div id="selection-count">0개 항목 선택됨</div>
     <div class="footer-actions">
       <button id="close-button" class="button secondary" type="button">취소</button>
-      <button id="export-button" class="button primary" type="button">Export</button>
+      <button id="export-button" class="button primary" type="button">내보내기</button>
     </div>
   </footer>
 
