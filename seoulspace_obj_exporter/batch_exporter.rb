@@ -108,7 +108,7 @@ module SeoulSpaceObjExporter
       begin
         @visibility.finish
       rescue StandardError => error
-        errors << error_entry(nil, error, filename: '(가시성 복원)')
+        errors << error_entry(nil, error, filename: '(모델 상태 복원)')
       ensure
         @context.finish
         @busy = false
@@ -117,7 +117,7 @@ module SeoulSpaceObjExporter
     end
 
     def error_entry(job, error, filename: nil)
-      { filename: filename || job&.filename || '(초기화)', message: "#{error.class}: #{error.message}" }
+      { filename: filename || job&.filename || '(내보내기 준비)', message: error.message.to_s }
     end
   end
 end
