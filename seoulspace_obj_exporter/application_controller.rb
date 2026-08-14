@@ -160,7 +160,7 @@ module SeoulSpaceObjExporter
     end
 
     def settings_warning
-      return nil unless current_settings.migration_warning
+      return nil unless current_settings.settings_warning
 
       '기존 설정을 자동으로 업데이트하지 못했습니다. 설정을 적용하면 다시 저장합니다.'
     end
