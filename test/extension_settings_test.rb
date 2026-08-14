@@ -84,7 +84,7 @@ class ExtensionSettingsTest < Minitest::Test
     assert_equal SeoulSpaceObjExporter::ExcludedElements::DEFAULTS, loaded.excluded_elements.payload
   end
 
-  def test_old_empty_exclusion_settings_migrate_to_current_default
+  def test_previous_empty_exclusion_settings_use_current_default
     storage = MemoryStorage.new
     storage.write_default(
       SeoulSpaceObjExporter::ExtensionSettings::SECTION,
@@ -98,16 +98,16 @@ class ExtensionSettingsTest < Minitest::Test
     assert loaded.excluded_elements.match?('소방 POI')
   end
 
-  def test_version_two_automatic_presets_migrate_to_current_default
+  def test_version_two_automatic_presets_use_current_default
     storage = MemoryStorage.new
-    legacy_rules = [
+    previous_rules = [
       { value: 'POI', match_type: 'exact', enabled: false },
       { value: '소방 POI', match_type: 'exact', enabled: false }
     ]
     storage.write_default(
       SeoulSpaceObjExporter::ExtensionSettings::SECTION,
       SeoulSpaceObjExporter::ExtensionSettings::KEY,
-      JSON.generate(settings_version: 2, excluded_elements: legacy_rules)
+      JSON.generate(settings_version: 2, excluded_elements: previous_rules)
     )
 
     loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
@@ -170,9 +170,9 @@ class ExtensionSettingsTest < Minitest::Test
     assert_equal formats, loaded.floor_names.payload
   end
 
-  def test_version_three_settings_migrate_losslessly_to_version_four
+  def test_previous_settings_upgrade_losslessly
     storage = MemoryStorage.new
-    legacy = {
+    previous = {
       settings_version: 3,
       export_options: { units: 'cm', swap_yz: false, texture_maps: true },
       group_aliases: {
@@ -188,7 +188,7 @@ class ExtensionSettingsTest < Minitest::Test
       },
       excluded_elements: [{ value: 'POI', match_type: 'contains', enabled: true }]
     }
-    storage.write_default(self.class.settings_section, self.class.settings_key, JSON.generate(legacy))
+    storage.write_default(self.class.settings_section, self.class.settings_key, JSON.generate(previous))
 
     loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
     persisted = JSON.parse(storage.values.fetch([self.class.settings_section, self.class.settings_key]))
@@ -196,17 +196,17 @@ class ExtensionSettingsTest < Minitest::Test
     assert_equal 4, persisted['settings_version']
     assert_equal 'cm', loaded.export_options.payload[:units]
     refute loaded.export_options.payload[:swap_yz]
-    assert_equal legacy[:group_aliases], loaded.group_aliases.payload
-    assert_equal legacy[:floor_names], loaded.floor_names.payload
-    assert_equal legacy[:excluded_elements], loaded.excluded_elements.payload
-    assert_equal JSON.parse(JSON.generate(legacy[:group_aliases])), persisted.dig('name_rules', 'groups')
-    assert_equal legacy[:excluded_elements].map { |rule| rule.transform_keys(&:to_s) }, persisted.dig('name_rules', 'exclusions')
+    assert_equal previous[:group_aliases], loaded.group_aliases.payload
+    assert_equal previous[:floor_names], loaded.floor_names.payload
+    assert_equal previous[:excluded_elements], loaded.excluded_elements.payload
+    assert_equal JSON.parse(JSON.generate(previous[:group_aliases])), persisted.dig('name_rules', 'groups')
+    assert_equal previous[:excluded_elements].map { |rule| rule.transform_keys(&:to_s) }, persisted.dig('name_rules', 'exclusions')
   end
 
-  def test_version_one_and_two_custom_values_survive_v4_migration
+  def test_older_custom_values_survive_settings_upgrade
     [1, 2].each do |version|
       storage = MemoryStorage.new
-      legacy = {
+      previous = {
         settings_version: version,
         export_options: { units: 'km', texture_maps: false },
         group_aliases: { bounding_box: ['Bounds'], modeling: ['Building'], rm: ['Zones'] },
@@ -216,7 +216,7 @@ class ExtensionSettingsTest < Minitest::Test
         },
         excluded_elements: [{ value: 'Custom', match_type: 'ends_with', enabled: true }]
       }
-      storage.write_default(self.class.settings_section, self.class.settings_key, JSON.generate(legacy))
+      storage.write_default(self.class.settings_section, self.class.settings_key, JSON.generate(previous))
 
       loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
 
@@ -224,13 +224,13 @@ class ExtensionSettingsTest < Minitest::Test
       refute loaded.export_options.payload[:texture_maps]
       assert_equal 'Bounds', loaded.group_aliases.payload[:bounding_box][0][:value]
       assert_equal 'LEVEL 01', loaded.floor_names.payload[:modeling_ground][:selected]
-      assert_equal legacy[:excluded_elements], loaded.excluded_elements.payload
+      assert_equal previous[:excluded_elements], loaded.excluded_elements.payload
       persisted = storage.values.fetch([self.class.settings_section, self.class.settings_key])
       assert_equal 4, JSON.parse(persisted)['settings_version']
     end
   end
 
-  def test_failed_v4_migration_keeps_converted_settings_in_memory_with_warning
+  def test_failed_settings_upgrade_keeps_converted_settings_in_memory_with_warning
     storage = FailingStorage.new
     storage.values[[self.class.settings_section, self.class.settings_key]] = JSON.generate(
       settings_version: 3,
@@ -242,7 +242,7 @@ class ExtensionSettingsTest < Minitest::Test
 
     assert_equal 'mm', loaded.export_options.payload[:units]
     assert_equal 'Boundary', loaded.group_aliases.payload[:bounding_box][0][:value]
-    assert_match(/v4/, loaded.migration_warning)
+    assert_match(/최신 형식/, loaded.settings_warning)
   end
 
   def self.settings_section
