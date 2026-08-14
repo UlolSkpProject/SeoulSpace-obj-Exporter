@@ -8,12 +8,12 @@ module SeoulSpaceObjExporter
     SECTION = 'ULOL.SeoulSpaceObjExporter'.freeze
     KEY = 'settings'.freeze
     SETTINGS_VERSION = 4
-    LEGACY_EXCLUDED_DEFAULTS = [
+    PREVIOUS_EXCLUDED_DEFAULTS = [
       ['POI', 'exact', false],
       ['소방 POI', 'exact', false]
     ].freeze
 
-    attr_reader :export_options, :group_aliases, :floor_names, :excluded_elements, :migration_warning
+    attr_reader :export_options, :group_aliases, :floor_names, :excluded_elements, :settings_warning
 
     def self.defaults_payload
       {
@@ -29,14 +29,14 @@ module SeoulSpaceObjExporter
       raw = storage.read_default(SECTION, KEY, nil)
       parsed = raw.is_a?(String) && !raw.empty? ? JSON.parse(raw) : {}
       version = parsed.fetch('settings_version', 1).to_i
-      settings = version >= SETTINGS_VERSION ? from_v4(parsed) : from_legacy(parsed, version)
-      migrate_storage(settings, storage) if version < SETTINGS_VERSION
+      settings = version >= SETTINGS_VERSION ? from_current(parsed) : from_previous(parsed, version)
+      upgrade_storage(settings, storage) if version < SETTINGS_VERSION
       settings
     rescue JSON::ParserError, TypeError
       new
     end
 
-    def self.from_v4(parsed)
+    def self.from_current(parsed)
       name_rules = parsed['name_rules'].respond_to?(:each_pair) ? parsed['name_rules'] : {}
       new(
         export_options: parsed['export_options'],
@@ -46,10 +46,10 @@ module SeoulSpaceObjExporter
       )
     end
 
-    def self.from_legacy(parsed, version)
+    def self.from_previous(parsed, version)
       excluded_elements = parsed['excluded_elements']
       if (version < 2 && Array(excluded_elements).empty?) ||
-         (version < 3 && legacy_excluded_defaults?(excluded_elements))
+         (version < 3 && previous_excluded_defaults?(excluded_elements))
         excluded_elements = nil
       end
       new(
@@ -60,13 +60,13 @@ module SeoulSpaceObjExporter
       )
     end
 
-    def self.migrate_storage(settings, storage)
+    def self.upgrade_storage(settings, storage)
       settings.save(storage)
     rescue StandardError => error
-      settings.send(:migration_warning=, "기존 설정을 v4 형식으로 저장하지 못했습니다: #{error.message}")
+      settings.send(:settings_warning=, "기존 설정을 최신 형식으로 저장하지 못했습니다: #{error.message}")
     end
 
-    def self.legacy_excluded_defaults?(rules)
+    def self.previous_excluded_defaults?(rules)
       normalized = Array(rules).map do |rule|
         next unless rule.respond_to?(:each_pair)
 
@@ -76,7 +76,7 @@ module SeoulSpaceObjExporter
           rule['enabled'] == true || rule[:enabled] == true
         ]
       end
-      normalized == LEGACY_EXCLUDED_DEFAULTS
+      normalized == PREVIOUS_EXCLUDED_DEFAULTS
     end
 
     def initialize(export_options: nil, group_aliases: nil, floor_names: nil, excluded_elements: nil)
@@ -84,7 +84,7 @@ module SeoulSpaceObjExporter
       @group_aliases = GroupAliases.new(group_aliases)
       @floor_names = FloorNameSettings.new(floor_names)
       @excluded_elements = ExcludedElements.new(excluded_elements)
-      @migration_warning = nil
+      @settings_warning = nil
     end
 
     def payload
@@ -101,7 +101,6 @@ module SeoulSpaceObjExporter
 
     def review_payload
       {
-        settings_version: SETTINGS_VERSION,
         export_options: export_options.payload,
         group_aliases: group_aliases.payload,
         floor_names: floor_names.payload,
@@ -118,6 +117,6 @@ module SeoulSpaceObjExporter
 
     private
 
-    attr_writer :migration_warning
+    attr_writer :settings_warning
   end
 end
