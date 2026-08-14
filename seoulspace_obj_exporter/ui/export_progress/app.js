@@ -76,7 +76,7 @@ function setRunning(value) {
 
 function setCancelRequested() {
   setText('detail-phase', '취소 대기 중');
-  setText('detail-message', '현재 SketchUp Export 호출이 끝나면 남은 작업을 취소합니다.');
+  setText('detail-message', '현재 파일 저장이 끝나면 남은 작업을 취소합니다.');
   fitDialogToContent();
 }
 
@@ -84,12 +84,12 @@ function setJobRunning(payload) {
   setCellStatus(payload.index, 'running');
   setText('detail-phase', '내보내기 준비 중');
   setText('detail-count', payload.index + ' / ' + payload.total);
-  setText('detail-message', payload.filename + ' 대상의 가시성을 준비하고 있습니다.');
+  setText('detail-message', payload.filename + ' 파일의 내보내기 대상을 준비하고 있습니다.');
   setText('detail-current', payload.filename);
 }
 
 function setJobExporting(payload) {
-  setText('detail-phase', 'OBJ 내보내는 중');
+  setText('detail-phase', 'OBJ 내보내기 중');
   setText('detail-message', payload.filename + ' 파일을 생성하고 있습니다.');
   setText('detail-current', payload.filename);
 }
