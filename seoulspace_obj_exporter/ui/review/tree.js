@@ -51,7 +51,7 @@
 
   function entityPill(item) {
     var group = item.entity_type === 'Group';
-    var label = group ? (item.solid ? 'Solid' : 'Group') : (item.solid ? 'SolidComponent' : 'Component');
+    var label = group ? (item.solid ? '솔리드 그룹' : '그룹') : (item.solid ? '솔리드 컴포넌트' : '컴포넌트');
     return pill(label, item.solid ? 'solid' : '');
   }
 
@@ -168,7 +168,7 @@
     var container = document.getElementById(containerId);
     container.innerHTML = '';
     if (!candidates.length) {
-      container.appendChild(emptyRow(kind === 'bounding_box' ? 'BB 그룹을 찾지 못했습니다.' : '층 그룹을 찾지 못했습니다.'));
+      container.appendChild(emptyRow(kind === 'bounding_box' ? 'Bounding Box 그룹을 찾지 못했습니다.' : '층 그룹을 찾지 못했습니다.'));
       return;
     }
     if (kind === 'bounding_box') {
