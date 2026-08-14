@@ -12,7 +12,7 @@ module SeoulSpaceObjExporter
 
       command = ::UI::Command.new('OBJ Helper') { @controller.show_dialog }
       command.tooltip = 'OBJ Helper'
-      command.status_bar_text = 'BoundingBox, 구조물, RM 구역을 OBJ로 일괄 내보냅니다.'
+      command.status_bar_text = 'Bounding Box, 구조물, RM 구역을 OBJ로 일괄 내보냅니다.'
       icon_path = File.join(ROOT_PATH, 'icons', 'export_obj.svg')
       if File.exist?(icon_path)
         command.small_icon = icon_path
