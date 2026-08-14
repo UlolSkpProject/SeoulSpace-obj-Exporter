@@ -155,8 +155,14 @@ module SeoulSpaceObjExporter
         scan_token: scan_token,
         sections: review_sections,
         group_setting_sections: group_setting_sections,
-        warning: current_settings.migration_warning
+        warning: settings_warning
       )
+    end
+
+    def settings_warning
+      return nil unless current_settings.migration_warning
+
+      '기존 설정을 자동으로 업데이트하지 못했습니다. 설정을 적용하면 다시 저장합니다.'
     end
 
     def review_sections
@@ -169,7 +175,7 @@ module SeoulSpaceObjExporter
 
     def group_setting_sections
       [
-        { key: 'bounding_box', label: 'BoundingBox', floors: [] },
+        { key: 'bounding_box', label: 'Bounding Box', floors: [] },
         {
           key: 'modeling', label: '모델링',
           floors: [
