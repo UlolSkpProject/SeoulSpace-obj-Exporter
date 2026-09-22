@@ -125,7 +125,7 @@ module SeoulSpaceObjExporter
       return review_dialog.show_error('모델이 변경되었습니다. 새로고침 후 다시 시도하세요.') unless valid_scan_token?(token)
 
       selection = resolve(checked_ids)
-      directory = ::UI.select_directory(title: 'OBJ Helper 저장 폴더 선택')
+      directory = ::UI.select_directory(title: 'SeoulSpace OBJ Exporter 저장 폴더 선택')
       return review_dialog.export_cancelled if directory.nil? || directory.empty?
 
       plan = ExportPlan.build(selection, directory)
@@ -231,7 +231,7 @@ module SeoulSpaceObjExporter
     def review_sections
       [
         { key: 'bounding_box', label: 'Bounding Box', container_id: 'bounding-box-list', payload_key: 'bounding_boxes' },
-        { key: 'structure', label: '구조물', container_id: 'structure-list', payload_key: 'structures' },
+        { key: 'structure', label: 'Modeling', container_id: 'structure-list', payload_key: 'structures' },
         { key: 'rm', label: 'RM', container_id: 'rm-list', payload_key: 'rm_floors' }
       ]
     end

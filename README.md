@@ -1,10 +1,10 @@
-# OBJ Helper
+# SeoulSpace OBJ Exporter
 
-SketchUp 모델의 Bounding Box, 구조물 층, RM 구역을 규칙에 맞는 OBJ 파일로 일괄 내보내는 Extension입니다.
+SketchUp 모델의 Bounding Box, Modeling 층, RM 구역을 규칙에 맞는 OBJ 파일로 일괄 내보내는 Extension입니다.
 
 ## 실행
 
-SketchUp의 **Extensions > OBJ Helper** 메뉴 또는 **OBJ Helper** 툴바 버튼을 누릅니다.
+SketchUp의 **Extensions > SeoulSpace OBJ Exporter** 메뉴 또는 **SeoulSpace OBJ Exporter** 툴바 버튼을 누릅니다.
 
 검토 화면에서 Bounding Box, 모델링, RM 역할에 사용할 **Outliner 최상위 Group**을 각각 직접 지정한 뒤 내보낼 항목을 선택합니다. 그룹을 펼치면 하위 그룹/컴포넌트를 최대 2단계까지 상대경로로 확인할 수 있으며, 상위 항목 전체 또는 필요한 하위 항목만 선택할 수 있습니다.
 
@@ -29,10 +29,10 @@ SketchUp의 **Extensions > OBJ Helper** 메뉴 또는 **OBJ Helper** 툴바 버�
 ## 출력 파일
 
 - Bounding Box: `BB.obj`
-- 구조물: `1F.obj`, `2F.obj`, `B1.obj`, `B2.obj`
+- Modeling: `1F.obj`, `2F.obj`, `B1.obj`, `B2.obj`
 - RM: `1F_R1.obj`, `1F_R2.obj`, `B1_R1.obj`
 
-같은 층으로 인식된 구조물 후보가 여러 개면 하나의 층 OBJ로 합칩니다. OBJ 파일 생성에는 SketchUp 내장 OBJ Exporter를 사용합니다.
+같은 층으로 인식된 Modeling 후보가 여러 개면 하나의 층 OBJ로 합칩니다. OBJ 파일 생성에는 SketchUp 내장 OBJ Exporter를 사용합니다.
 
 ## 설정
 

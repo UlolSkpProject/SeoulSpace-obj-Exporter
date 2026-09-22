@@ -5,10 +5,10 @@ require 'sketchup.rb'
 require 'extensions.rb'
 
 module SeoulSpaceObjExporter
-  EXTENSION_NAME = 'OBJ Helper'.freeze
+  EXTENSION_NAME = 'SeoulSpace OBJ Exporter'.freeze
   EXTENSION_VERSION = '1.0.2'.freeze
   EXTENSION_CREATOR = 'ULOL'.freeze
-  EXTENSION_DESCRIPTION = 'SeoulSpace 모델의 Bounding Box, 구조물, RM 구역을 OBJ 파일로 일괄 내보냅니다.'.freeze
+  EXTENSION_DESCRIPTION = 'SeoulSpace 모델의 Bounding Box, Modeling, RM 구역을 OBJ 파일로 일괄 내보냅니다.'.freeze
   EXTENSION_COPYRIGHT = 'Copyright 2026 ULOL. All rights reserved.'.freeze
 
   EXTENSION = SketchupExtension.new(
