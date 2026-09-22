@@ -35,12 +35,10 @@
           <p>선택한 항목을 하나의 <code>BB.obj</code>로 내보냅니다.</p>
         </div>
         <div class="card-header-actions">
-          <label class="root-group-picker">
-            <span>최상위 Group</span>
-            <select id="root-group-bounding-box" data-root-role="bounding_box">
-              <option value="">선택 안 함</option>
-            </select>
-          </label>
+          <div class="root-group-picker">
+            <button class="button secondary root-group-button" data-root-picker-role="bounding_box" type="button">최상위 Group 선택</button>
+            <span class="root-group-label" data-root-label-role="bounding_box">미지정</span>
+          </div>
           <button class="text-button" data-toggle-kind="bounding_box" type="button">전체 선택/해제</button>
         </div>
       </div>
@@ -55,12 +53,10 @@
             <p>같은 층의 여러 항목은 하나의 <code>1F.obj</code> 또는 <code>B1.obj</code>로 합쳐 내보냅니다.</p>
           </div>
           <div class="card-header-actions">
-            <label class="root-group-picker">
-              <span>최상위 Group</span>
-              <select id="root-group-modeling" data-root-role="modeling">
-                <option value="">선택 안 함</option>
-              </select>
-            </label>
+            <div class="root-group-picker">
+              <button class="button secondary root-group-button" data-root-picker-role="modeling" type="button">최상위 Group 선택</button>
+              <span class="root-group-label" data-root-label-role="modeling">미지정</span>
+            </div>
             <button class="text-button" data-toggle-kind="structure" type="button">전체 선택/해제</button>
           </div>
         </div>
@@ -77,12 +73,10 @@
             <p>각 층의 직속 하위 그룹/컴포넌트를 <code>1F_R1.obj</code> 순서로 내보냅니다.</p>
           </div>
           <div class="card-header-actions">
-            <label class="root-group-picker">
-              <span>최상위 Group</span>
-              <select id="root-group-rm" data-root-role="rm">
-                <option value="">선택 안 함</option>
-              </select>
-            </label>
+            <div class="root-group-picker">
+              <button class="button secondary root-group-button" data-root-picker-role="rm" type="button">최상위 Group 선택</button>
+              <span class="root-group-label" data-root-label-role="rm">미지정</span>
+            </div>
             <button class="text-button" data-toggle-kind="rm" type="button">전체 선택/해제</button>
           </div>
         </div>
@@ -93,6 +87,30 @@
       </section>
     </div>
   </main>
+
+  <div id="root-group-modal" class="modal-backdrop hidden" role="presentation">
+    <section class="modal root-group-modal" role="dialog" aria-modal="true" aria-labelledby="root-group-title">
+      <div class="modal-header">
+        <div>
+          <div class="eyebrow">Outliner</div>
+          <h2 id="root-group-title">최상위 Group 선택</h2>
+        </div>
+        <button id="root-group-close-button" class="modal-close" type="button" aria-label="Group 선택 닫기">&times;</button>
+      </div>
+      <div class="modal-content root-group-modal-content">
+        <div id="root-group-options" class="root-group-options"></div>
+        <div id="root-group-error" class="root-group-error" role="alert"></div>
+      </div>
+      <div class="modal-actions">
+        <div class="modal-actions-left">
+          <button id="root-group-clear-button" class="button secondary" type="button">선택 해제</button>
+        </div>
+        <div class="modal-actions-right">
+          <button id="root-group-done-button" class="button secondary" type="button">닫기</button>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <div id="options-modal" class="modal-backdrop hidden" role="presentation">
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="options-title">
