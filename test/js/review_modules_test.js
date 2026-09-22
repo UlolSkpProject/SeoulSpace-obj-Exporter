@@ -32,12 +32,10 @@ assert.strictEqual(exportEnabledCalls[exportEnabledCalls.length - 1], false);
 assert.deepStrictEqual(global.lastResolutionCall, ['scan-2', 4, ['node-a']]);
 global.setTimeout = originalSetTimeout;
 
-var rawRule = { value: '  POI ', match_type: 'contains', enabled: true };
-var groupPayload = ObjHelper.rawSettingsPayload('groups', {
-  groupAliases: { rm: [rawRule] },
+var floorPayload = ObjHelper.rawSettingsPayload('floors', {
   floorNames: { rm_ground: { values: ['1F RM'], selected: '1F RM' } }
 });
-assert.strictEqual(groupPayload.group_aliases.rm[0].value, '  POI ');
-assert.strictEqual(groupPayload.floor_names.rm_ground.selected, '1F RM');
+assert.strictEqual(floorPayload.floor_names.rm_ground.selected, '1F RM');
+assert.strictEqual(Object.prototype.hasOwnProperty.call(floorPayload, 'group_aliases'), false);
 
 console.log('review_modules_test: ok');
