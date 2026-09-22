@@ -36,7 +36,7 @@
     if (!options.length) {
       var empty = document.createElement('div');
       empty.className = 'root-group-empty';
-      empty.textContent = payload.message || 'Outliner 최상위 Group이 없습니다.';
+      empty.textContent = payload.message ? 'Group 목록을 표시할 수 없습니다.' : 'Outliner 최상위 Group이 없습니다.';
       container.appendChild(empty);
     } else {
       options.forEach(function (item) {
