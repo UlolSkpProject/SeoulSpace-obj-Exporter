@@ -12,11 +12,9 @@
     exportPending: false,
     activeSettingsPage: null,
     currentExportOptions: null,
-    currentGroupAliases: null,
     currentFloorNames: null,
     currentExcludedElements: null,
     defaultExportOptions: null,
-    defaultGroupAliases: null,
     defaultFloorNames: null,
     defaultExcludedElements: null,
     matchTypes: []
@@ -50,6 +48,9 @@
     document.getElementById('refresh-button').disabled = state.exportPending;
     document.getElementById('settings-button').disabled = state.exportPending;
     document.getElementById('close-button').disabled = state.exportPending;
+    document.querySelectorAll('[data-root-role]').forEach(function (select) {
+      select.disabled = state.exportPending;
+    });
   };
 
   global.showError = function (message) {
