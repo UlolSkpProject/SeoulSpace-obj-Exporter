@@ -42,12 +42,13 @@ class ApplicationControllerTest < Minitest::Test
   end
 
   class FakeReview
-    attr_reader :reviews, :resolutions, :errors
+    attr_reader :reviews, :resolutions, :errors, :root_options
 
     def initialize
       @reviews = []
       @resolutions = []
       @errors = []
+      @root_options = []
     end
 
     def render_review(payload)
@@ -60,6 +61,10 @@ class ApplicationControllerTest < Minitest::Test
 
     def show_error(message)
       errors << message
+    end
+
+    def show_root_group_options(payload)
+      root_options << payload
     end
   end
 
@@ -110,6 +115,40 @@ class ApplicationControllerTest < Minitest::Test
     assert_equal 3, controller.rescan_count
     assert_equal 3, review.reviews.length
     assert_equal 5, JSON.parse(storage.value)['settings_version']
+  end
+
+  def test_root_group_options_only_include_current_top_level_groups
+    first = Sketchup::Group.new('첫 번째', 11)
+    second = Sketchup::Group.new('', 12)
+    child = Sketchup::Group.new('하위', 13)
+    model = RootModel.new([first, second], [first, second, child])
+    review = FakeReview.new
+    controller = TestController.new(model_provider: -> { model }, storage: MemoryStorage.new)
+    controller.instance_variable_set(:@review_dialog, review)
+
+    controller.root_group_options('modeling')
+
+    payload = review.root_options.last
+    assert_equal 'modeling', payload[:role]
+    assert_equal %w[11 12], payload[:options].map { |item| item[:id] }
+    assert_equal ['첫 번째', '(이름 없음)'], payload[:options].map { |item| item[:name] }
+    refute payload[:options].any? { |item| item[:id] == '13' }
+  end
+
+  def test_bounding_box_and_modeling_cannot_share_same_root
+    top = Sketchup::Group.new('Root', 301)
+    model = RootModel.new([top])
+    review = FakeReview.new
+    controller = TestController.new(model_provider: -> { model }, storage: MemoryStorage.new)
+    controller.instance_variable_set(:@review_dialog, review)
+
+    controller.select_root_group('bounding_box', '301')
+    controller.select_root_group('modeling', '301')
+
+    selected = controller.instance_variable_get(:@root_groups)
+    assert_same top, selected[:bounding_box]
+    refute selected.key?(:modeling)
+    assert_match(/서로 다른 최상위 Group/, review.errors.last)
   end
 
   def test_root_group_selection_uses_persistent_id_and_rejects_non_top_level_group
