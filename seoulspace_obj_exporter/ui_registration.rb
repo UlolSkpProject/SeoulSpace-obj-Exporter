@@ -39,17 +39,17 @@ module SeoulSpaceObjExporter
       return if @registered
 
       command = ::UI::Command.new(
-        SeoulSpacePluginsMenu.text('Obj-Exporter', '.Obj 추출 도우미')
+        SeoulSpacePluginsMenu.text('OBJ Export', 'OBJ 내보내기')
       ) { @controller.show_dialog }
-      command.tooltip = 'OBJ Helper'
-      command.status_bar_text = 'Bounding Box, 구조물, RM 구역을 OBJ로 일괄 내보냅니다.'
+      command.tooltip = 'SeoulSpace OBJ Exporter'
+      command.status_bar_text = 'Bounding Box, Modeling, RM 구역을 OBJ로 일괄 내보냅니다.'
       icon_path = File.join(ROOT_PATH, 'icons', 'export_obj.svg')
       if File.exist?(icon_path)
         command.small_icon = icon_path
         command.large_icon = icon_path
       end
       SeoulSpacePluginsMenu.add_group { |menu| menu.add_item(command) }
-      toolbar = ::UI::Toolbar.new('OBJ Helper')
+      toolbar = ::UI::Toolbar.new('SeoulSpace OBJ Exporter')
       toolbar.add_item(command)
       toolbar.restore
       @registered = true
