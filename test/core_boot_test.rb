@@ -93,7 +93,7 @@ class CoreBootTest < Minitest::Test
     assert_instance_of SeoulSpaceObjExporter::ApplicationController, SeoulSpaceObjExporter::APPLICATION
     assert_instance_of SeoulSpaceObjExporter::UiRegistration, SeoulSpaceObjExporter::UI_REGISTRATION
     assert_includes UI.submenu_names, '서울시 공간구축사업 Plugins'
-    assert_includes UI.command_names, '.Obj 추출 도우미'
+    assert_includes UI.command_names, 'OBJ 내보내기'
   end
 
   def test_uses_english_labels_outside_korean_locale
