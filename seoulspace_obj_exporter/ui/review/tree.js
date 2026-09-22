@@ -164,27 +164,26 @@
     return sections;
   }
 
-  function renderRootSelectors(rootGroups) {
-    var options = rootGroups && rootGroups.options || [];
-    var selected = rootGroups && rootGroups.selected || {};
+  function renderRootTargets(rootGroups) {
+    var normalized = rootGroups || { options: [], selected: {} };
+    var options = normalized.options || [];
+    var selected = normalized.selected || {};
+    var namesById = {};
 
-    document.querySelectorAll('[data-root-role]').forEach(function (select) {
-      var role = select.dataset.rootRole;
-      select.innerHTML = '';
+    options.forEach(function (item) {
+      namesById[String(item.id)] = item.name;
+    });
 
-      var empty = document.createElement('option');
-      empty.value = '';
-      empty.textContent = '선택 안 함';
-      select.appendChild(empty);
+    app.state.rootGroups = app.clone({
+      options: options,
+      selected: selected
+    });
 
-      options.forEach(function (item) {
-        var option = document.createElement('option');
-        option.value = item.id;
-        option.textContent = item.name;
-        select.appendChild(option);
-      });
-
-      select.value = selected[role] || '';
+    document.querySelectorAll('[data-root-label-role]').forEach(function (label) {
+      var role = label.dataset.rootLabelRole;
+      var id = selected[role];
+      label.textContent = id && namesById[String(id)] ? namesById[String(id)] : '미지정';
+      label.title = label.textContent;
     });
   }
 
@@ -193,8 +192,8 @@
     container.innerHTML = '';
     if (!candidates.length) {
       var role = kind === 'structure' ? 'modeling' : kind;
-      var rootSelect = document.querySelector('[data-root-role="' + role + '"]');
-      var message = rootSelect && !rootSelect.value
+      var selectedRoots = app.state.rootGroups && app.state.rootGroups.selected || {};
+      var message = !selectedRoots[role]
         ? '최상위 Group을 선택하세요.'
         : (kind === 'bounding_box' ? 'Bounding Box Group을 확인하세요.' : '설정한 형식과 일치하는 층 Group을 찾지 못했습니다.');
       container.appendChild(emptyRow(message));
@@ -259,7 +258,7 @@
     state.defaultExcludedElements = app.clone(payload.default_excluded_elements || []);
     state.matchTypes = app.clone(payload.name_rule_match_types || []);
     app.clearNotice();
-    renderRootSelectors(payload.root_groups || {});
+    renderRootTargets(payload.root_groups || {});
     if (payload.warning) app.showNotice(payload.warning, 'info');
 
     var summary = payload.summary || {};
