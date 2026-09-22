@@ -12,6 +12,21 @@ require_relative '../seoulspace_obj_exporter/selection_resolver'
 require_relative '../seoulspace_obj_exporter/export_plan'
 require_relative '../seoulspace_obj_exporter/application_controller'
 
+module Sketchup
+  class Group
+    attr_reader :name, :persistent_id
+
+    def initialize(name, persistent_id)
+      @name = name
+      @persistent_id = persistent_id
+    end
+
+    def valid?
+      true
+    end
+  end unless const_defined?(:Group)
+end
+
 class ApplicationControllerTest < Minitest::Test
   class MemoryStorage
     attr_reader :value
@@ -45,6 +60,19 @@ class ApplicationControllerTest < Minitest::Test
 
     def show_error(message)
       errors << message
+    end
+  end
+
+  class RootModel
+    attr_reader :entities
+
+    def initialize(roots, lookup = nil)
+      @entities = roots
+      @lookup = lookup || roots
+    end
+
+    def find_entity_by_persistent_id(id)
+      @lookup.find { |entity| entity.persistent_id == id }
     end
   end
 
@@ -82,6 +110,26 @@ class ApplicationControllerTest < Minitest::Test
     assert_equal 3, controller.rescan_count
     assert_equal 3, review.reviews.length
     assert_equal 5, JSON.parse(storage.value)['settings_version']
+  end
+
+  def test_root_group_selection_uses_persistent_id_and_rejects_non_top_level_group
+    top = Sketchup::Group.new('아무 이름', 101)
+    child = Sketchup::Group.new('Modeling', 202)
+    model = RootModel.new([top], [top, child])
+    review = FakeReview.new
+    controller = TestController.new(model_provider: -> { model }, storage: MemoryStorage.new)
+    controller.instance_variable_set(:@review_dialog, review)
+
+    controller.select_root_group('modeling', '101')
+
+    selected = controller.instance_variable_get(:@root_groups)
+    assert_same top, selected[:modeling]
+    assert_equal 1, review.reviews.length
+
+    controller.select_root_group('rm', '202')
+
+    refute selected.key?(:rm)
+    assert_match(/최상위 Group/, review.errors.last)
   end
 
   def test_selection_resolution_rejects_stale_token_and_reports_current_counts
