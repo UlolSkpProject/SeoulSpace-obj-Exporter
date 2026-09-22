@@ -192,7 +192,12 @@
     var container = document.getElementById(containerId);
     container.innerHTML = '';
     if (!candidates.length) {
-      container.appendChild(emptyRow(kind === 'bounding_box' ? 'Bounding Box 그룹을 찾지 못했습니다.' : '층 그룹을 찾지 못했습니다.'));
+      var role = kind === 'structure' ? 'modeling' : kind;
+      var rootSelect = document.querySelector('[data-root-role="' + role + '"]');
+      var message = rootSelect && !rootSelect.value
+        ? '최상위 Group을 선택하세요.'
+        : (kind === 'bounding_box' ? 'Bounding Box Group을 확인하세요.' : '설정한 형식과 일치하는 층 Group을 찾지 못했습니다.');
+      container.appendChild(emptyRow(message));
       return;
     }
     if (kind === 'bounding_box') {
