@@ -21,23 +21,22 @@
     if (returnButton && !returnButton.disabled) returnButton.focus();
   }
 
-  function openRootPicker(role) {
-    if (app.state.exportPending) return;
+  function renderRootPickerOptions(payload) {
+    var role = payload && payload.role;
+    if (!role || role !== app.state.activeRootRole) return;
 
-    var rootGroups = app.state.rootGroups || { options: [], selected: {} };
-    var options = rootGroups.options || [];
-    var selectedId = rootGroups.selected && rootGroups.selected[role];
+    var options = Array.isArray(payload.options) ? payload.options : [];
+    var selectedId = payload.selected_id || '';
     var container = document.getElementById('root-group-options');
+    var error = document.getElementById('root-group-error');
 
-    app.state.activeRootRole = role;
-    app.setText('root-group-title', (ROOT_LABELS[role] || 'Group') + ' Group 선택');
-    document.getElementById('root-group-error').textContent = '';
     container.innerHTML = '';
+    error.textContent = payload.message || '';
 
     if (!options.length) {
       var empty = document.createElement('div');
       empty.className = 'root-group-empty';
-      empty.textContent = 'Outliner 최상위 Group이 없습니다.';
+      empty.textContent = payload.message || 'Outliner 최상위 Group이 없습니다.';
       container.appendChild(empty);
     } else {
       options.forEach(function (item) {
@@ -45,7 +44,7 @@
         button.type = 'button';
         button.className = 'root-group-option';
         button.dataset.rootGroupId = item.id;
-        if (String(item.id) === String(selectedId || '')) button.classList.add('selected');
+        if (item.selected === true || String(item.id) === String(selectedId)) button.classList.add('selected');
 
         var name = document.createElement('span');
         name.textContent = item.name;
@@ -60,14 +59,47 @@
       });
     }
 
-    document.getElementById('root-group-clear-button').disabled = !selectedId;
-    document.getElementById('root-group-modal').classList.remove('hidden');
-    document.body.classList.add('modal-open');
+    var rootGroups = app.state.rootGroups || { options: [], selected: {} };
+    rootGroups.options = options.map(function (item) {
+      return { id: item.id, name: item.name };
+    });
+    rootGroups.selected = rootGroups.selected || {};
+    if (selectedId) rootGroups.selected[role] = selectedId;
+    else delete rootGroups.selected[role];
+    app.state.rootGroups = rootGroups;
 
+    document.getElementById('root-group-clear-button').disabled = !selectedId;
     var first = container.querySelector('.root-group-option.selected') ||
       container.querySelector('.root-group-option');
     (first || document.getElementById('root-group-done-button')).focus();
   }
+
+  function openRootPicker(role) {
+    if (app.state.exportPending) return;
+
+    app.state.activeRootRole = role;
+    app.setText('root-group-title', (ROOT_LABELS[role] || 'Group') + ' Group 선택');
+    document.getElementById('root-group-error').textContent = '';
+
+    var container = document.getElementById('root-group-options');
+    container.innerHTML = '<div class="root-group-empty">최상위 Group 목록을 불러오는 중...</div>';
+    document.getElementById('root-group-clear-button').disabled = true;
+    document.getElementById('root-group-modal').classList.remove('hidden');
+    document.body.classList.add('modal-open');
+
+    if (typeof sketchup !== 'undefined' && sketchup.rootGroupOptions) {
+      sketchup.rootGroupOptions(role);
+    } else {
+      var cached = app.state.rootGroups || { options: [], selected: {} };
+      renderRootPickerOptions({
+        role: role,
+        options: cached.options || [],
+        selected_id: cached.selected && cached.selected[role]
+      });
+    }
+  }
+
+  global.receiveRootGroupOptions = renderRootPickerOptions;
 
   document.addEventListener('DOMContentLoaded', function () {
     app.initializeSettings();
