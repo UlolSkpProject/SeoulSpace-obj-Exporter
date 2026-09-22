@@ -97,7 +97,7 @@ module SeoulSpaceObjExporter
         command.small_icon = icon_path
         command.large_icon = icon_path
       end
-      SeoulSpacePluginsMenu.add_group { |menu| menu.add_item(command) }
+      SeoulSpacePluginsMenu.register(:obj, order: 50) { |menu| menu.add_item(command) }
       SeoulSpaceToolbar.register(:obj, order: 50, items: [command])
       @registered = true
     end
