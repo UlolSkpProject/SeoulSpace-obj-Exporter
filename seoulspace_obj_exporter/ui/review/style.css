@@ -608,3 +608,30 @@ code { color: #b9d0f5; font-family: Consolas, monospace; }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { border: 2px solid var(--bg); border-radius: 8px; background: var(--border-strong); }
+
+
+.card-header-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.root-group-picker {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+  font-size: 12px;
+  color: var(--muted, #6b7280);
+}
+
+.root-group-picker select {
+  min-width: 180px;
+  max-width: 260px;
+  height: 32px;
+}
+
+.floor-setting-section .floor-format-block {
+  margin-top: 0;
+}
