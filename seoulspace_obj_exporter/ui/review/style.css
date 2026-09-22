@@ -619,17 +619,86 @@ code { color: #b9d0f5; font-family: Consolas, monospace; }
 }
 
 .root-group-picker {
-  display: grid;
-  gap: 4px;
-  min-width: 180px;
-  font-size: 12px;
-  color: var(--muted, #6b7280);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-.root-group-picker select {
-  min-width: 180px;
-  max-width: 260px;
-  height: 32px;
+.root-group-button {
+  min-width: 126px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 10px;
+}
+
+.root-group-label {
+  max-width: 150px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.root-group-modal {
+  width: min(460px, 100%);
+}
+
+.root-group-modal .modal-header {
+  grid-template-columns: minmax(0, 1fr) 28px;
+}
+
+.root-group-modal-content {
+  min-height: 96px;
+  max-height: 420px;
+  padding: 6px;
+}
+
+.root-group-options {
+  display: grid;
+  gap: 2px;
+}
+
+.root-group-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.root-group-option:hover,
+.root-group-option.selected {
+  background: var(--surface-2);
+}
+
+.root-group-option-status {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.root-group-empty {
+  padding: 28px 12px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.root-group-error {
+  min-height: 20px;
+  padding: 4px 8px 0;
+  color: var(--red);
+  font-size: 10px;
 }
 
 .floor-setting-section .floor-format-block {
