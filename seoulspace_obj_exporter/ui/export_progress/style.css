@@ -145,7 +145,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   border-radius: var(--radius);
   background: var(--surface);
 }
-.result.success { border-color: #327a4f; }
+.result.success { border-color: var(--primary); }
 .result.error { border-color: #7a2e2a; }
 .result.cancelled { border-color: #8a6733; }
 .result-title {
@@ -183,5 +183,5 @@ ul { margin: 0; padding: 0; list-style: none; }
   font-size: 12px;
   font-weight: 700;
 }
-.result-actions button:hover { border-color: #327a4f; background: #12261a; }
+.result-actions button:hover { border-color: var(--primary); background: var(--surface-2); }
 .hidden { display: none; }
