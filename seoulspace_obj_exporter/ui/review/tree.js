@@ -137,10 +137,23 @@
     return node;
   }
 
-  function emptyRow(message) {
+  function emptyRow(message, actionLabel, action) {
     var row = document.createElement('div');
     row.className = 'empty';
-    row.textContent = message;
+
+    var text = document.createElement('span');
+    text.textContent = message;
+    row.appendChild(text);
+
+    if (actionLabel && action) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'empty-action-button';
+      button.textContent = actionLabel;
+      button.addEventListener('click', action);
+      row.appendChild(button);
+    }
+
     return row;
   }
 
@@ -193,10 +206,18 @@
     if (!candidates.length) {
       var role = kind === 'structure' ? 'modeling' : kind;
       var selectedRoots = app.state.rootGroups && app.state.rootGroups.selected || {};
-      var message = !selectedRoots[role]
+      var rootMissing = !selectedRoots[role];
+      var message = rootMissing
         ? '최상위 Group을 선택하세요.'
         : (kind === 'bounding_box' ? 'Bounding Box Group을 확인하세요.' : '설정한 형식과 일치하는 층 Group을 찾지 못했습니다.');
-      container.appendChild(emptyRow(message));
+      var canOpenFloorSettings = !rootMissing && (kind === 'structure' || kind === 'rm');
+      container.appendChild(emptyRow(
+        message,
+        canOpenFloorSettings ? '층 설정' : null,
+        canOpenFloorSettings ? function () {
+          if (app.openSettingsPage) app.openSettingsPage('floors');
+        } : null
+      ));
       return;
     }
     if (kind === 'bounding_box') {
