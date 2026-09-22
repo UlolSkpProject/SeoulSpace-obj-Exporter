@@ -1,14 +1,14 @@
-# OBJ Helper
+# SeoulSpace OBJ Exporter
 
-SketchUp 모델의 Bounding Box, 구조물 층, RM 구역을 규칙에 맞는 OBJ 파일로 일괄 내보내는 Extension입니다.
+SketchUp 모델의 Bounding Box, Modeling 층, RM 구역을 규칙에 맞는 OBJ 파일로 일괄 내보내는 Extension입니다.
 
 ## 실행
 
-SketchUp의 **Extensions > OBJ Helper** 메뉴 또는 **OBJ Helper** 툴바 버튼을 누릅니다.
+SketchUp의 **Extensions > SeoulSpace OBJ Exporter** 메뉴 또는 **SeoulSpace OBJ Exporter** 툴바 버튼을 누릅니다.
 
-검토 화면에서는 자동으로 찾은 Bounding Box, 구조물, RM을 확인하고 내보낼 항목을 선택할 수 있습니다. 그룹을 펼치면 하위 그룹/컴포넌트를 최대 2단계까지 상대경로로 확인할 수 있으며, 상위 항목 전체 또는 필요한 하위 항목만 선택할 수 있습니다.
+검토 화면에서는 자동으로 찾은 Bounding Box, Modeling, RM을 확인하고 내보낼 항목을 선택할 수 있습니다. 그룹을 펼치면 하위 그룹/컴포넌트를 최대 2단계까지 상대경로로 확인할 수 있으며, 상위 항목 전체 또는 필요한 하위 항목만 선택할 수 있습니다.
 
-1. 자동으로 찾은 Bounding Box, 구조물, RM 층 그룹을 확인합니다.
+1. 자동으로 찾은 Bounding Box, Modeling, RM 층 그룹을 확인합니다.
 2. 필요하지 않은 항목의 체크를 해제합니다.
 3. **내보내기**를 누르고 저장 폴더를 선택합니다.
 4. 진행 화면에서 파일별 결과를 확인합니다.
@@ -18,21 +18,21 @@ SketchUp의 **Extensions > OBJ Helper** 메뉴 또는 **OBJ Helper** 툴바 버�
 ## 인식 규칙
 
 - Bounding Box: `BB`, `BoundingBox`
-- 구조물 최상위 그룹: `모델링`, `Modeling`, `MD`
+- Modeling 최상위 그룹: `모델링`, `Modeling`, `MD`
 - RM 최상위 그룹: `RM`
 - 지상층: `1F`, `01F`, `F01`, `지상 1층`, `지상1층`
 - 지하층: `B1`, `01B`, `B01`, `지하 1층`, `지하1층`
 - RM 층 이름은 위 형식 뒤에 `RM`이 붙는 형식을 사용할 수 있으며 공백·밑줄·하이픈을 허용합니다.
 
-구조물 최상위 그룹의 직속 하위 그룹/컴포넌트를 층 후보로 인식합니다. RM 최상위 그룹의 직속 하위 그룹/컴포넌트는 층으로 인식하고, 각 RM 층의 직속 하위 그룹/컴포넌트를 `R1`, `R2` 순서의 개별 구역으로 내보냅니다. 직속 하위 그룹이 없는 RM 층은 해당 층 전체를 단일 `R1` 구역으로 처리합니다.
+Modeling 최상위 그룹의 직속 하위 그룹/컴포넌트를 층 후보로 인식합니다. RM 최상위 그룹의 직속 하위 그룹/컴포넌트는 층으로 인식하고, 각 RM 층의 직속 하위 그룹/컴포넌트를 `R1`, `R2` 순서의 개별 구역으로 내보냅니다. 직속 하위 그룹이 없는 RM 층은 해당 층 전체를 단일 `R1` 구역으로 처리합니다.
 
 ## 출력 파일
 
 - Bounding Box: `BB.obj`
-- 구조물: `1F.obj`, `2F.obj`, `B1.obj`, `B2.obj`
+- Modeling: `1F.obj`, `2F.obj`, `B1.obj`, `B2.obj`
 - RM: `1F_R1.obj`, `1F_R2.obj`, `B1_R1.obj`
 
-같은 층으로 인식된 구조물 후보가 여러 개면 하나의 층 OBJ로 합칩니다. OBJ 파일 생성에는 SketchUp 내장 OBJ Exporter를 사용합니다.
+같은 층으로 인식된 Modeling 후보가 여러 개면 하나의 층 OBJ로 합칩니다. OBJ 파일 생성에는 SketchUp 내장 OBJ Exporter를 사용합니다.
 
 ## 설정
 
@@ -49,13 +49,13 @@ SketchUp의 **Extensions > OBJ Helper** 메뉴 또는 **OBJ Helper** 툴바 버�
 - Y/Z 좌표 교환: 켬
 - 단위: 미터
 
-텍스처 맵을 내보내면 SketchUp 기본 OBJ Exporter가 MTL과 텍스처 파일을 함께 생성합니다. OBJ Helper는 생성된 MTL과 텍스처 파일의 위치를 별도로 변경하지 않습니다.
+텍스처 맵을 내보내면 SketchUp 기본 OBJ Exporter가 MTL과 텍스처 파일을 함께 생성합니다. SeoulSpace OBJ Exporter는 생성된 MTL과 텍스처 파일의 위치를 별도로 변경하지 않습니다.
 
 ### 그룹명 설정
 
-Bounding Box, 구조물, RM의 최상위 그룹 이름 규칙을 여러 개 등록할 수 있습니다. 각 규칙은 `완전 일치`, `포함`, `로 시작`, `로 끝` 방식 중 하나를 사용합니다.
+Bounding Box, Modeling, RM의 최상위 그룹 이름 규칙을 여러 개 등록할 수 있습니다. 각 규칙은 `완전 일치`, `포함`, `로 시작`, `로 끝` 방식 중 하나를 사용합니다.
 
-구조물과 RM의 지상·지하 층 이름 형식도 각각 선택할 수 있습니다. 예를 들어 `F01` 형식을 선택하면 `F02`, `F03`도 같은 형식으로 인식합니다.
+Modeling과 RM의 지상·지하 층 이름 형식도 각각 선택할 수 있습니다. 예를 들어 `F01` 형식을 선택하면 `F02`, `F03`도 같은 형식으로 인식합니다.
 
 ### 제외 요소 설정
 
