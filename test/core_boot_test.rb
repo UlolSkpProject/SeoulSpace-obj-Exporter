@@ -92,7 +92,7 @@ class CoreBootTest < Minitest::Test
   def test_core_bootstraps_controller_and_ui_registration
     assert_instance_of SeoulSpaceObjExporter::ApplicationController, SeoulSpaceObjExporter::APPLICATION
     assert_instance_of SeoulSpaceObjExporter::UiRegistration, SeoulSpaceObjExporter::UI_REGISTRATION
-    assert_includes UI.submenu_names, '서울시 공간구축사업 Plugins'
+    assert_includes UI.submenu_names, 'SeoulSpace 플러그인'
     assert_includes UI.command_names, 'OBJ 내보내기'
   end
 
@@ -101,7 +101,7 @@ class CoreBootTest < Minitest::Test
 
     assert_equal 'SeoulSpace Plugins', SeoulSpacePluginsMenu.text(
       'SeoulSpace Plugins',
-      '서울시 공간구축사업 Plugins'
+      'SeoulSpace 플러그인'
     )
   ensure
     Sketchup.set_locale('ko')
