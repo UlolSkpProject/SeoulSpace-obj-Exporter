@@ -27,6 +27,22 @@
     }, 50);
   };
 
+  app.selectRootGroup = function (role, entityId) {
+    var state = app.state;
+    if (state.exportPending) return;
+    state.exportPending = true;
+    state.selectionPending = false;
+    if (state.selectionTimer) {
+      global.clearTimeout(state.selectionTimer);
+      state.selectionTimer = null;
+    }
+    app.clearNotice();
+    app.setExportEnabled(false);
+    if (typeof sketchup !== 'undefined' && sketchup.selectRootGroup) {
+      sketchup.selectRootGroup(role, entityId || '');
+    }
+  };
+
   app.updateSettings = function (section, values) {
     if (typeof sketchup !== 'undefined' && sketchup.updateSettings) {
       sketchup.updateSettings(section, values);
