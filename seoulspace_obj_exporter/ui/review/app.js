@@ -5,6 +5,11 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     app.initializeSettings();
+    document.querySelectorAll('[data-root-role]').forEach(function (select) {
+      select.addEventListener('change', function () {
+        app.selectRootGroup(select.dataset.rootRole, select.value);
+      });
+    });
     document.querySelectorAll('[data-toggle-kind]').forEach(function (button) {
       button.addEventListener('click', function () { app.toggleKind(button.dataset.toggleKind); });
     });
