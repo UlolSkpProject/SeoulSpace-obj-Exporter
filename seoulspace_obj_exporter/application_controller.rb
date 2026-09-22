@@ -3,6 +3,8 @@
 
 module SeoulSpaceObjExporter
   class ApplicationController
+    ROOT_ROLES = %i[bounding_box modeling rm].freeze
+
     attr_reader :scan_token
 
     def initialize(model_provider: -> { Sketchup.active_model }, storage: Sketchup)
@@ -16,6 +18,8 @@ module SeoulSpaceObjExporter
       @progress_dialog = nil
       @batch_exporter = nil
       @export_directory = nil
+      @root_model = nil
+      @root_groups = {}
     end
 
     def show_dialog
@@ -36,6 +40,27 @@ module SeoulSpaceObjExporter
       review_dialog.render_review(review_payload)
     rescue StandardError => error
       review_dialog.show_error("모델을 다시 검사하지 못했습니다. #{error.message}")
+    end
+
+    def select_root_group(role, entity_id)
+      key = normalize_root_role(role)
+      return review_dialog.show_error('지정할 Group 역할을 확인할 수 없습니다.') unless key
+
+      invalidate_root_groups
+      if entity_id.to_s.empty?
+        @root_groups.delete(key)
+      else
+        target = find_top_level_group(entity_id)
+        return review_dialog.show_error('선택한 최상위 Group을 찾을 수 없습니다.') unless target
+
+        @root_model = model
+        @root_groups[key] = target
+      end
+
+      rescan
+      review_dialog.render_review(review_payload)
+    rescue StandardError => error
+      review_dialog.show_error("최상위 Group을 지정하지 못했습니다. #{error.message}")
     end
 
     def update_settings(section, raw_values)
@@ -111,23 +136,22 @@ module SeoulSpaceObjExporter
     def settings_for_update(section, raw_values)
       values = raw_values.respond_to?(:each_pair) ? raw_values : {}
       options = current_settings.export_options.payload
-      aliases = current_settings.group_aliases.payload
       floors = current_settings.floor_names.payload
       exclusions = current_settings.excluded_elements.payload
       case section.to_s
       when 'export'
         options = values
-      when 'groups'
-        aliases = fetch_value(values, :group_aliases) || aliases
-        floors = fetch_value(values, :floor_names) || floors
+      when 'floors', 'groups'
+        floors = fetch_value(values, :floor_names) || values
       when 'exclusions'
         exclusions = fetch_value(values, :excluded_elements) || values
       else
         raise "알 수 없는 설정 영역: #{section}"
       end
       ExtensionSettings.new(
-        export_options: options, group_aliases: aliases,
-        floor_names: floors, excluded_elements: exclusions
+        export_options: options,
+        floor_names: floors,
+        excluded_elements: exclusions
       )
     end
 
@@ -138,7 +162,7 @@ module SeoulSpaceObjExporter
     def rescan
       scanner = ModelScanner.new(
         model,
-        group_aliases: current_settings.group_aliases,
+        roots: valid_root_groups,
         floor_names: current_settings.floor_names,
         excluded_elements: current_settings.excluded_elements
       )
@@ -154,7 +178,8 @@ module SeoulSpaceObjExporter
         ExtensionSettings.defaults_payload,
         scan_token: scan_token,
         sections: review_sections,
-        group_setting_sections: group_setting_sections,
+        floor_setting_sections: floor_setting_sections,
+        root_groups: root_group_payload,
         warning: settings_warning
       )
     end
@@ -173,9 +198,8 @@ module SeoulSpaceObjExporter
       ]
     end
 
-    def group_setting_sections
+    def floor_setting_sections
       [
-        { key: 'bounding_box', label: 'Bounding Box', floors: [] },
         {
           key: 'modeling', label: '모델링',
           floors: [
@@ -191,6 +215,66 @@ module SeoulSpaceObjExporter
           ]
         }
       ]
+    end
+
+    def normalize_root_role(role)
+      key = role.to_s.to_sym
+      ROOT_ROLES.include?(key) ? key : nil
+    end
+
+    def invalidate_root_groups
+      current_model = model
+      if @root_model && !@root_model.equal?(current_model)
+        @root_groups.clear
+        @root_model = nil
+        return
+      end
+
+      available = available_root_groups
+      @root_groups.delete_if { |_role, entity| !available.include?(entity) }
+    end
+
+    def valid_root_groups
+      invalidate_root_groups
+      @root_groups.dup
+    end
+
+    def available_root_groups
+      current_model = model
+      return [] unless current_model && current_model.respond_to?(:entities)
+
+      current_model.entities.to_a.select do |entity|
+        entity.is_a?(Sketchup::Group) && (!entity.respond_to?(:valid?) || entity.valid?)
+      end
+    end
+
+    def find_top_level_group(entity_id)
+      current_model = model
+      return nil unless current_model
+
+      entity = if current_model.respond_to?(:find_entity_by_persistent_id)
+                 current_model.find_entity_by_persistent_id(entity_id.to_i)
+               else
+                 available_root_groups.find { |candidate| candidate.persistent_id.to_s == entity_id.to_s }
+               end
+      available_root_groups.include?(entity) ? entity : nil
+    end
+
+    def root_group_payload
+      selected = valid_root_groups
+      {
+        options: available_root_groups.map do |entity|
+          name = entity.respond_to?(:name) ? entity.name.to_s.strip : ''
+          {
+            id: entity.persistent_id.to_s,
+            name: name.empty? ? '(이름 없음)' : name
+          }
+        end,
+        selected: ROOT_ROLES.each_with_object({}) do |role, result|
+          entity = selected[role]
+          result[role] = entity.persistent_id.to_s if entity
+        end
+      }
     end
 
     def resolve(checked_ids)
