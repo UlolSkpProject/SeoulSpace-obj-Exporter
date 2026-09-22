@@ -192,11 +192,14 @@
       selected: selected
     });
 
-    document.querySelectorAll('[data-root-label-role]').forEach(function (label) {
-      var role = label.dataset.rootLabelRole;
+    document.querySelectorAll('[data-root-picker-role]').forEach(function (button) {
+      var role = button.dataset.rootPickerRole;
       var id = selected[role];
-      label.textContent = id && namesById[String(id)] ? namesById[String(id)] : '미지정';
-      label.title = label.textContent;
+      var name = id && namesById[String(id)] ? namesById[String(id)] : null;
+      button.textContent = name || '최상위 Group 선택';
+      button.title = name || '최상위 Group 선택';
+      button.classList.toggle('unselected', !name);
+      button.classList.toggle('selected', !!name);
     });
   }
 
