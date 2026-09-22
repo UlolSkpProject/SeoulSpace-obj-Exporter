@@ -98,8 +98,12 @@ module SeoulSpaceObjExporter
       command = ::UI::Command.new(
         SeoulSpacePluginsMenu.text('OBJ Export', 'OBJ 내보내기')
       ) { @controller.show_dialog }
-      command.tooltip = 'SeoulSpace OBJ Exporter'
-      command.status_bar_text = 'Bounding Box, Modeling, RM 구역을 OBJ로 일괄 내보냅니다.'
+      description = SeoulSpacePluginsMenu.text(
+        'Export OBJ files according to the defined rules.',
+        '정해진 규칙에 따라 OBJ 형식으로 내보냅니다.'
+      )
+      command.tooltip = description
+      command.status_bar_text = description
       icon_path = File.join(ROOT_PATH, 'icons', 'export_obj.svg')
       if File.exist?(icon_path)
         command.small_icon = icon_path
