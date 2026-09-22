@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 # encoding: UTF-8
 
+require_relative 'seoul_space_toolbar'
+
 unless defined?(SeoulSpacePluginsMenu)
   module SeoulSpacePluginsMenu
     def self.korean?
@@ -49,9 +51,7 @@ module SeoulSpaceObjExporter
         command.large_icon = icon_path
       end
       SeoulSpacePluginsMenu.add_group { |menu| menu.add_item(command) }
-      toolbar = ::UI::Toolbar.new('SeoulSpace OBJ Exporter')
-      toolbar.add_item(command)
-      toolbar.restore
+      SeoulSpaceToolbar.register(:obj, order: 50, items: [command])
       @registered = true
     end
   end
