@@ -643,24 +643,36 @@ code { color: #b9d0f5; font-family: Consolas, monospace; }
 .root-group-picker {
   display: flex;
   align-items: center;
-  gap: 8px;
   min-width: 0;
 }
 
 .root-group-button {
   min-width: 126px;
+  max-width: 220px;
   height: 30px;
-  padding: 0 10px;
-  font-size: 10px;
-}
-
-.root-group-label {
-  max-width: 150px;
   overflow: hidden;
-  color: var(--muted);
+  padding: 0 10px;
+  color: var(--text);
+  border-color: var(--border-strong);
   font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.root-group-button.unselected {
+  color: var(--amber);
+  border-color: #9b762d;
+  background: rgba(155, 118, 45, .08);
+}
+
+.root-group-button.unselected:hover {
+  background: rgba(155, 118, 45, .16);
+}
+
+.root-group-button.selected {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: transparent;
 }
 
 .root-group-modal {
