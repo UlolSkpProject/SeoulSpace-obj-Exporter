@@ -53,6 +53,13 @@ module SeoulSpaceObjExporter
         target = find_top_level_group(entity_id)
         return review_dialog.show_error('선택한 최상위 Group을 찾을 수 없습니다.') unless target
 
+        if key != :rm
+          other_key = key == :bounding_box ? :modeling : :bounding_box
+          if @root_groups[other_key].equal?(target)
+            return review_dialog.show_error('Bounding Box와 모델링에는 서로 다른 최상위 Group을 지정하세요.')
+          end
+        end
+
         @root_model = model
         @root_groups[key] = target
       end
