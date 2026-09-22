@@ -44,7 +44,12 @@ module SeoulSpaceObjExporter
 
     def root_group_options(role)
       key = normalize_root_role(role)
-      return review_dialog.show_error('지정할 Group 역할을 확인할 수 없습니다.') unless key
+      unless key
+        return review_dialog.show_root_group_options(
+          role: role.to_s, options: [], selected_id: nil,
+          message: '지정할 Group 역할을 확인할 수 없습니다.'
+        )
+      end
 
       invalidate_root_groups
       selected = @root_groups[key]
@@ -62,7 +67,10 @@ module SeoulSpaceObjExporter
         selected_id: selected&.persistent_id&.to_s
       )
     rescue StandardError => error
-      review_dialog.show_error("최상위 Group 목록을 확인하지 못했습니다. #{error.message}")
+      review_dialog.show_root_group_options(
+        role: role.to_s, options: [], selected_id: nil,
+        message: "최상위 Group 목록을 확인하지 못했습니다. #{error.message}"
+      )
     end
 
     def select_root_group(role, entity_id)
