@@ -33,6 +33,10 @@ module SeoulSpaceObjExporter
         execute("applySelectionResolution(#{JSON.generate(payload)});")
       end
 
+      def show_root_group_options(payload)
+        execute("receiveRootGroupOptions(#{JSON.generate(payload)});")
+      end
+
       def export_cancelled(message = nil)
         execute("exportCancelled(#{JSON.generate(message)});")
       end
@@ -76,6 +80,9 @@ module SeoulSpaceObjExporter
           push_payload
         end
         dlg.add_action_callback('refreshScan') { @controller.refresh_review }
+        dlg.add_action_callback('rootGroupOptions') do |_context, role|
+          @controller.root_group_options(role)
+        end
         dlg.add_action_callback('selectRootGroup') do |_context, role, entity_id|
           @controller.select_root_group(role, entity_id)
         end
