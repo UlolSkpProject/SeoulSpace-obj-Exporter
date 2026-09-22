@@ -171,7 +171,7 @@ module SeoulSpaceObjExporter
       case section.to_s
       when 'export'
         options = values
-      when 'floors', 'groups'
+      when 'floors'
         floors = fetch_value(values, :floor_names) || values
       when 'exclusions'
         exclusions = fetch_value(values, :excluded_elements) || values
