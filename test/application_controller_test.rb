@@ -2,7 +2,6 @@
 
 require 'minitest/autorun'
 require_relative '../seoulspace_obj_exporter/name_rules'
-require_relative '../seoulspace_obj_exporter/group_aliases'
 require_relative '../seoulspace_obj_exporter/excluded_elements'
 require_relative '../seoulspace_obj_exporter/floor_name'
 require_relative '../seoulspace_obj_exporter/floor_name_settings'
@@ -73,8 +72,7 @@ class ApplicationControllerTest < Minitest::Test
     controller.instance_variable_set(:@review_dialog, review)
 
     controller.update_settings('export', { units: 'cm', swap_yz: false })
-    controller.update_settings('groups', {
-      group_aliases: { bounding_box: ['Boundary'], modeling: ['Structure'], rm: ['Rooms'] },
+    controller.update_settings('floors', {
       floor_names: SeoulSpaceObjExporter::FloorNameSettings.new.payload
     })
     controller.update_settings('exclusions', {
@@ -83,7 +81,7 @@ class ApplicationControllerTest < Minitest::Test
 
     assert_equal 3, controller.rescan_count
     assert_equal 3, review.reviews.length
-    assert_equal 4, JSON.parse(storage.value)['settings_version']
+    assert_equal 5, JSON.parse(storage.value)['settings_version']
   end
 
   def test_selection_resolution_rejects_stale_token_and_reports_current_counts
