@@ -2,7 +2,6 @@
 
 require 'minitest/autorun'
 require_relative '../seoulspace_obj_exporter/name_rules'
-require_relative '../seoulspace_obj_exporter/group_aliases'
 require_relative '../seoulspace_obj_exporter/excluded_elements'
 require_relative '../seoulspace_obj_exporter/floor_name'
 require_relative '../seoulspace_obj_exporter/floor_name_settings'
@@ -12,16 +11,6 @@ class ModelScannerTest < Minitest::Test
   FakeEntity = Struct.new(:name, :persistent_id, :transformation)
 
   class FakeQuery
-    attr_reader :root
-
-    def initialize(root)
-      @root = root
-    end
-
-    def root_containers
-      [root]
-    end
-
     def container_children(*)
       []
     end
@@ -47,9 +36,13 @@ class ModelScannerTest < Minitest::Test
     end
   end
 
-  def test_scanner_only_classifies_and_builds_domain_candidates
-    root = FakeEntity.new('BoundingBox', 7, Object.new)
-    scanner = SeoulSpaceObjExporter::ModelScanner.new(Object.new, query: FakeQuery.new(root))
+  def test_scanner_uses_explicitly_selected_bounding_box_root
+    root = FakeEntity.new('Anything', 7, Object.new)
+    scanner = SeoulSpaceObjExporter::ModelScanner.new(
+      Object.new,
+      roots: { bounding_box: root },
+      query: FakeQuery.new
+    )
 
     result = scanner.scan
 
@@ -58,5 +51,19 @@ class ModelScannerTest < Minitest::Test
     assert_equal 'bounding_box:7', result.candidates[0].id
     refute result.candidates[0].respond_to?(:to_h)
     refute result.candidates[0].respond_to?(:selected_for)
+  end
+
+  def test_scanner_does_not_infer_root_role_from_group_name
+    named_like_modeling = FakeEntity.new('Modeling', 8, Object.new)
+    scanner = SeoulSpaceObjExporter::ModelScanner.new(
+      Object.new,
+      roots: {},
+      query: FakeQuery.new
+    )
+
+    result = scanner.scan
+
+    assert_empty result.candidates
+    refute_includes result.candidates.map(&:entity), named_like_modeling
   end
 end
