@@ -7,18 +7,17 @@ module SeoulSpaceObjExporter
   class ExtensionSettings
     SECTION = 'ULOL.SeoulSpaceObjExporter'.freeze
     KEY = 'settings'.freeze
-    SETTINGS_VERSION = 4
+    SETTINGS_VERSION = 5
     PREVIOUS_EXCLUDED_DEFAULTS = [
       ['POI', 'exact', false],
       ['소방 POI', 'exact', false]
     ].freeze
 
-    attr_reader :export_options, :group_aliases, :floor_names, :excluded_elements, :settings_warning
+    attr_reader :export_options, :floor_names, :excluded_elements, :settings_warning
 
     def self.defaults_payload
       {
         default_export_options: ExportOptions.new.payload,
-        default_group_aliases: GroupAliases.new.payload,
         default_floor_names: FloorNameSettings.new.payload,
         default_excluded_elements: ExcludedElements.new.payload,
         name_rule_match_types: NameRuleSet.schema
@@ -40,22 +39,25 @@ module SeoulSpaceObjExporter
       name_rules = parsed['name_rules'].respond_to?(:each_pair) ? parsed['name_rules'] : {}
       new(
         export_options: parsed['export_options'],
-        group_aliases: name_rules['groups'],
         floor_names: parsed['floor_formats'],
         excluded_elements: name_rules.key?('exclusions') ? name_rules['exclusions'] : nil
       )
     end
 
     def self.from_previous(parsed, version)
-      excluded_elements = parsed['excluded_elements']
+      name_rules = parsed['name_rules'].respond_to?(:each_pair) ? parsed['name_rules'] : {}
+      excluded_elements = if version >= 4
+                            name_rules.key?('exclusions') ? name_rules['exclusions'] : nil
+                          else
+                            parsed['excluded_elements']
+                          end
       if (version < 2 && Array(excluded_elements).empty?) ||
          (version < 3 && previous_excluded_defaults?(excluded_elements))
         excluded_elements = nil
       end
       new(
         export_options: parsed['export_options'],
-        group_aliases: parsed['group_aliases'],
-        floor_names: parsed['floor_names'],
+        floor_names: parsed['floor_formats'] || parsed['floor_names'],
         excluded_elements: excluded_elements
       )
     end
@@ -79,9 +81,8 @@ module SeoulSpaceObjExporter
       normalized == PREVIOUS_EXCLUDED_DEFAULTS
     end
 
-    def initialize(export_options: nil, group_aliases: nil, floor_names: nil, excluded_elements: nil)
+    def initialize(export_options: nil, floor_names: nil, excluded_elements: nil)
       @export_options = ExportOptions.new(export_options)
-      @group_aliases = GroupAliases.new(group_aliases)
       @floor_names = FloorNameSettings.new(floor_names)
       @excluded_elements = ExcludedElements.new(excluded_elements)
       @settings_warning = nil
@@ -92,7 +93,6 @@ module SeoulSpaceObjExporter
         settings_version: SETTINGS_VERSION,
         export_options: export_options.payload,
         name_rules: {
-          groups: group_aliases.payload,
           exclusions: excluded_elements.payload
         },
         floor_formats: floor_names.payload
@@ -102,7 +102,6 @@ module SeoulSpaceObjExporter
     def review_payload
       {
         export_options: export_options.payload,
-        group_aliases: group_aliases.payload,
         floor_names: floor_names.payload,
         excluded_elements: excluded_elements.payload
       }
