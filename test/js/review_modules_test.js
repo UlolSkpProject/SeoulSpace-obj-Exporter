@@ -32,6 +32,8 @@ assert.strictEqual(exportEnabledCalls[exportEnabledCalls.length - 1], false);
 assert.deepStrictEqual(global.lastResolutionCall, ['scan-2', 4, ['node-a']]);
 global.setTimeout = originalSetTimeout;
 
+assert.strictEqual(typeof ObjHelper.openSettingsPage, 'function');
+
 var floorPayload = ObjHelper.rawSettingsPayload('floors', {
   floorNames: { rm_ground: { values: ['1F RM'], selected: '1F RM' } }
 });

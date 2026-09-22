@@ -336,6 +336,13 @@
     return null;
   };
 
+  app.openSettingsPage = function (name) {
+    app.populateSettings();
+    document.getElementById('options-modal').classList.remove('hidden');
+    setBackgroundInert(true);
+    showPage(name);
+  };
+
   app.populateSettings = function () {
     var state = app.state;
     buildFloorSettings();
