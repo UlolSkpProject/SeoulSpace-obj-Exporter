@@ -11,6 +11,8 @@
     selectionEnabled: false,
     exportPending: false,
     activeSettingsPage: null,
+    activeRootRole: null,
+    rootGroups: { options: [], selected: {} },
     currentExportOptions: null,
     currentFloorNames: null,
     currentExcludedElements: null,
@@ -48,8 +50,8 @@
     document.getElementById('refresh-button').disabled = state.exportPending;
     document.getElementById('settings-button').disabled = state.exportPending;
     document.getElementById('close-button').disabled = state.exportPending;
-    document.querySelectorAll('[data-root-role]').forEach(function (select) {
-      select.disabled = state.exportPending;
+    document.querySelectorAll('[data-root-picker-role]').forEach(function (button) {
+      button.disabled = state.exportPending;
     });
   };
 
