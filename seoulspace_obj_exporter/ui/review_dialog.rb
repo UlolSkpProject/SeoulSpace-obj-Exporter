@@ -76,6 +76,9 @@ module SeoulSpaceObjExporter
           push_payload
         end
         dlg.add_action_callback('refreshScan') { @controller.refresh_review }
+        dlg.add_action_callback('selectRootGroup') do |_context, role, entity_id|
+          @controller.select_root_group(role, entity_id)
+        end
         dlg.add_action_callback('updateSettings') do |_context, section, values|
           @controller.update_settings(section, values)
         end
