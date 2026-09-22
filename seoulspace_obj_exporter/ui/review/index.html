@@ -10,7 +10,7 @@
     <div>
       <div class="eyebrow">OBJ Helper</div>
       <h1>내보낼 항목 확인</h1>
-      <p>자동으로 찾은 항목을 확인하고 필요한 항목만 선택하세요.</p>
+      <p>최상위 Group을 지정하고 필요한 항목만 선택하세요.</p>
     </div>
     <div class="header-actions">
       <button id="settings-button" class="icon-button" type="button" title="OBJ 내보내기 설정" aria-label="OBJ 내보내기 설정">&#9881;</button>
@@ -34,7 +34,15 @@
           <h2>Bounding Box</h2>
           <p>선택한 항목을 하나의 <code>BB.obj</code>로 내보냅니다.</p>
         </div>
-        <button class="text-button" data-toggle-kind="bounding_box" type="button">전체 선택/해제</button>
+        <div class="card-header-actions">
+          <label class="root-group-picker">
+            <span>최상위 Group</span>
+            <select id="root-group-bounding-box" data-root-role="bounding_box">
+              <option value="">선택 안 함</option>
+            </select>
+          </label>
+          <button class="text-button" data-toggle-kind="bounding_box" type="button">전체 선택/해제</button>
+        </div>
       </div>
       <div id="bounding-box-list" class="candidate-list"></div>
     </section>
@@ -46,7 +54,15 @@
             <h2>구조물</h2>
             <p>같은 층의 여러 항목은 하나의 <code>1F.obj</code> 또는 <code>B1.obj</code>로 합쳐 내보냅니다.</p>
           </div>
-          <button class="text-button" data-toggle-kind="structure" type="button">전체 선택/해제</button>
+          <div class="card-header-actions">
+            <label class="root-group-picker">
+              <span>최상위 Group</span>
+              <select id="root-group-modeling" data-root-role="modeling">
+                <option value="">선택 안 함</option>
+              </select>
+            </label>
+            <button class="text-button" data-toggle-kind="structure" type="button">전체 선택/해제</button>
+          </div>
         </div>
         <div class="column-head floor-grid">
           <span>구분</span><span>층</span><span>발견된 그룹</span>
@@ -60,7 +76,15 @@
             <h2>RM</h2>
             <p>각 층의 직속 하위 그룹/컴포넌트를 <code>1F_R1.obj</code> 순서로 내보냅니다.</p>
           </div>
-          <button class="text-button" data-toggle-kind="rm" type="button">전체 선택/해제</button>
+          <div class="card-header-actions">
+            <label class="root-group-picker">
+              <span>최상위 Group</span>
+              <select id="root-group-rm" data-root-role="rm">
+                <option value="">선택 안 함</option>
+              </select>
+            </label>
+            <button class="text-button" data-toggle-kind="rm" type="button">전체 선택/해제</button>
+          </div>
         </div>
         <div class="column-head floor-grid">
           <span>구분</span><span>층</span><span>발견된 그룹</span>
@@ -89,9 +113,9 @@
             <strong>내보내기 옵션</strong>
             <span>OBJ의 면, 텍스처, 좌표와 단위를 설정합니다.</span>
           </button>
-          <button class="settings-menu-button" data-settings-page="groups" type="button">
-            <strong>그룹명 설정</strong>
-            <span>최상위 그룹 이름과 구조물/RM 층 이름 형식을 설정합니다.</span>
+          <button class="settings-menu-button" data-settings-page="floors" type="button">
+            <strong>층 이름 설정</strong>
+            <span>모델링과 RM의 지상·지하 층 이름 형식을 설정합니다.</span>
           </button>
           <button class="settings-menu-button" data-settings-page="exclusions" type="button">
             <strong>제외 요소 설정</strong>
@@ -142,12 +166,12 @@
           </div>
         </div>
 
-        <div id="settings-page-groups" class="alias-section settings-page hidden">
+        <div id="settings-page-floors" class="alias-section settings-page hidden">
           <div class="alias-section-header">
-            <h3>그룹명 설정</h3>
-            <p>활성화한 이름 규칙으로 최상위 그룹을 찾습니다.</p>
+            <h3>층 이름 설정</h3>
+            <p>모델링과 RM의 지상·지하 층 이름 형식을 설정합니다.</p>
           </div>
-          <div id="group-settings-fields"></div>
+          <div id="floor-settings-fields"></div>
         </div>
 
         <div id="settings-page-exclusions" class="exclusion-section settings-page hidden">
