@@ -164,6 +164,30 @@
     return sections;
   }
 
+  function renderRootSelectors(rootGroups) {
+    var options = rootGroups && rootGroups.options || [];
+    var selected = rootGroups && rootGroups.selected || {};
+
+    document.querySelectorAll('[data-root-role]').forEach(function (select) {
+      var role = select.dataset.rootRole;
+      select.innerHTML = '';
+
+      var empty = document.createElement('option');
+      empty.value = '';
+      empty.textContent = '선택 안 함';
+      select.appendChild(empty);
+
+      options.forEach(function (item) {
+        var option = document.createElement('option');
+        option.value = item.id;
+        option.textContent = item.name;
+        select.appendChild(option);
+      });
+
+      select.value = selected[role] || '';
+    });
+  }
+
   function renderCandidates(containerId, candidates, kind) {
     var container = document.getElementById(containerId);
     container.innerHTML = '';
@@ -223,15 +247,14 @@
     state.selectionEnabled = false;
     state.exportPending = false;
     state.currentExportOptions = app.clone(payload.export_options || {});
-    state.currentGroupAliases = app.clone(payload.group_aliases || {});
     state.currentFloorNames = app.clone(payload.floor_names || {});
     state.currentExcludedElements = app.clone(payload.excluded_elements || []);
     state.defaultExportOptions = app.clone(payload.default_export_options || {});
-    state.defaultGroupAliases = app.clone(payload.default_group_aliases || {});
     state.defaultFloorNames = app.clone(payload.default_floor_names || {});
     state.defaultExcludedElements = app.clone(payload.default_excluded_elements || []);
     state.matchTypes = app.clone(payload.name_rule_match_types || []);
     app.clearNotice();
+    renderRootSelectors(payload.root_groups || {});
     if (payload.warning) app.showNotice(payload.warning, 'info');
 
     var summary = payload.summary || {};
