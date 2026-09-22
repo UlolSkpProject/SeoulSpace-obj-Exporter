@@ -8,31 +8,29 @@ module SeoulSpaceObjExporter
   class ModelScanner
     attr_reader :query
 
-    def initialize(model, group_aliases: GroupAliases.new, floor_names: FloorNameSettings.new,
+    def initialize(model, roots: {}, floor_names: FloorNameSettings.new,
                    excluded_elements: ExcludedElements.new, query: nil)
       @query = query || ModelEntityQuery.new(model)
-      @group_aliases = group_aliases
+      @roots = symbolize_roots(roots)
       @floor_names = floor_names
       @excluded_elements = excluded_elements
     end
 
     def scan
-      candidates = query.root_containers.flat_map { |root| candidates_for(root) }
+      candidates = []
+      candidates << bounding_box_candidate(@roots[:bounding_box]) if @roots[:bounding_box]
+      candidates.concat(structure_candidates(@roots[:modeling])) if @roots[:modeling]
+      candidates.concat(rm_candidates(@roots[:rm])) if @roots[:rm]
       ScanResult.new(candidates)
     end
 
     private
 
-    def candidates_for(root)
-      root_name = query.display_name(root)
-      if @group_aliases.match?(:bounding_box, root_name)
-        [bounding_box_candidate(root)]
-      elsif @group_aliases.match?(:modeling, root_name)
-        structure_candidates(root)
-      elsif @group_aliases.match?(:rm, root_name)
-        rm_candidates(root)
-      else
-        []
+    def symbolize_roots(roots)
+      source = roots.respond_to?(:each_pair) ? roots : {}
+      %i[bounding_box modeling rm].each_with_object({}) do |key, result|
+        value = source[key] || source[key.to_s]
+        result[key] = value if value
       end
     end
 
