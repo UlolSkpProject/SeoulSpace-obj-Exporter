@@ -105,8 +105,9 @@
     content.appendChild(pills);
 
     var checkbox = document.createElement('input');
+    var autoSelectBoundingRoot = kind === 'bounding_box' && depth === 0 && item.excluded !== true;
     checkbox.type = 'checkbox';
-    checkbox.checked = item.visible !== false && item.excluded !== true;
+    checkbox.checked = autoSelectBoundingRoot || (item.visible !== false && item.excluded !== true);
     checkbox.disabled = item.excluded === true;
     checkbox.value = item.id;
     checkbox.className = 'node-checkbox';
@@ -133,6 +134,10 @@
       expander.addEventListener('click', toggle);
       content.addEventListener('dblclick', toggle);
       syncNodeFromChildren(node);
+    }
+    if (autoSelectBoundingRoot) {
+      checkbox.checked = true;
+      checkbox.indeterminate = false;
     }
     return node;
   }
