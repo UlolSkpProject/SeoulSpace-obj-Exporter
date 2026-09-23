@@ -440,6 +440,20 @@ main {
   min-width: 0;
   padding: 14px 18px 16px;
 }
+
+#floor-settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+#floor-settings-fields .floor-setting-section {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
 .alias-row, .floor-name-row {
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
