@@ -22,6 +22,10 @@ class BatchExporterTest < Minitest::Test
     def empty?
       false
     end
+
+    def directory
+      '.'
+    end
   end
 
   FakeDefinition = Struct.new(:entities)

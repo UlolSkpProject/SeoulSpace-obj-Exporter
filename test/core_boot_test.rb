@@ -67,14 +67,34 @@ module UI
 
   class Toolbar
     def initialize(*)
-      true
+      @length = 0
     end
 
     def add_item(*)
+      @length += 1
       true
     end
 
+    def add_separator
+      @length += 1
+      true
+    end
+
+    attr_reader :length
+
+    def get_last_state
+      0
+    end
+
     def restore
+      true
+    end
+
+    def show
+      true
+    end
+
+    def visible?
       true
     end
   end
@@ -83,6 +103,15 @@ module UI
 
   def menu(*)
     FakeMenu.new
+  end
+
+  def start_timer(*)
+    yield
+    1
+  end
+
+  def stop_timer(*)
+    true
   end
 end
 

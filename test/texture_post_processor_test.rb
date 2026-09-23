@@ -50,7 +50,7 @@ class TexturePostProcessorTest < Minitest::Test
 
       result = SeoulSpaceObjExporter::TexturePostProcessor.new(directory).process
 
-      textures = Dir.glob(File.join(directory, 'textures', 'Wall*.png')).map { |path| File.basename(path) }
+      textures = Dir.glob('Wall*.png', base: File.join(directory, 'textures'))
       assert_equal 2, result.unique_texture_count
       assert_equal 2, textures.length
       assert_includes textures, 'Wall.png'

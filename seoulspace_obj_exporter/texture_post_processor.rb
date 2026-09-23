@@ -61,7 +61,7 @@ module SeoulSpaceObjExporter
     end
 
     def normalized_mtl_paths(paths)
-      list = paths ? Array(paths) : Dir.glob(File.join(@directory, '*.mtl'))
+      list = paths ? Array(paths) : glob_files(@directory, '*.mtl')
       list.map { |path| File.expand_path(path) }
           .select { |path| File.file?(path) && within_export_directory?(path) }
           .uniq
@@ -130,7 +130,7 @@ module SeoulSpaceObjExporter
     def index_existing_textures
       return unless Dir.exist?(@texture_directory)
 
-      Dir.glob(File.join(@texture_directory, '*')).sort.each do |path|
+      glob_files(@texture_directory, '*').sort.each do |path|
         next unless File.file?(path)
 
         @digest_destinations[digest_for(path)] ||= path
@@ -249,6 +249,10 @@ module SeoulSpaceObjExporter
 
     def same_path?(left, right)
       File.expand_path(left).tr('\\', '/').casecmp?(File.expand_path(right).tr('\\', '/'))
+    end
+
+    def glob_files(directory, pattern)
+      Dir.glob(pattern, base: directory).map { |name| File.join(directory, name) }
     end
   end
 end
