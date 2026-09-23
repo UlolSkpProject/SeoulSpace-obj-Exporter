@@ -450,9 +450,36 @@ main {
 
 #floor-settings-fields .floor-setting-section {
   min-width: 0;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+#floor-settings-fields .floor-setting-section > label {
+  min-width: 0;
+}
+
+#floor-settings-fields .floor-setting-section > .alias-combo,
+#floor-settings-fields .floor-name-combo,
+#floor-settings-fields .floor-name-select-line,
+#floor-settings-fields .floor-name-add-line {
+  min-width: 0;
+  width: 100%;
+}
+
+#floor-settings-fields .floor-name-select-line > select,
+#floor-settings-fields .floor-name-add-line > input {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+#floor-settings-fields .floor-name-remove-button,
+#floor-settings-fields .floor-name-add-button {
+  width: 42px;
+  flex: 0 0 42px;
 }
 .alias-row, .floor-name-row {
   display: grid;
@@ -536,7 +563,9 @@ main {
   font-weight: 700;
 }
 .floor-name-row.compact {
-  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
   padding: 7px 0;
 }
 .exclusion-section {
