@@ -11,6 +11,14 @@ module SeoulSpaceObjExporter
       @model.entities.select { |entity| container?(entity) }
     end
 
+    def root_groups
+      @model.entities.select { |entity| entity.is_a?(Sketchup::Group) }
+    end
+
+    def top_level_group?(entity)
+      entity.is_a?(Sketchup::Group) && @model.entities.to_a.include?(entity)
+    end
+
     def container_children(entity)
       child_entities(entity).select { |child| container?(child) }
     end

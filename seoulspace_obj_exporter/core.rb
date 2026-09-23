@@ -10,7 +10,6 @@ module SeoulSpaceObjExporter
   require_relative 'name_rules'
   require_relative 'floor_name_settings'
   require_relative 'excluded_elements'
-  require_relative 'group_aliases'
   require_relative 'scan_models'
   require_relative 'model_entity_query'
   require_relative 'model_scanner'

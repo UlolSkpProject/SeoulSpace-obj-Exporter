@@ -2,8 +2,7 @@
   'use strict';
 
   var app = global.ObjHelper;
-  var DEFAULT_GROUP_CONFIG = [
-    { key: 'bounding_box', label: 'Bounding Box', floors: [] },
+  var DEFAULT_FLOOR_CONFIG = [
     { key: 'modeling', label: '모델링', floors: [
       { key: 'modeling_ground', label: '지상', placeholder: '예: F01' },
       { key: 'modeling_basement', label: '지하', placeholder: '예: B01' }
@@ -14,8 +13,8 @@
     ] }
   ];
 
-  function groupConfig() {
-    return app.state.payload && app.state.payload.group_setting_sections || DEFAULT_GROUP_CONFIG;
+  function floorConfig() {
+    return app.state.payload && app.state.payload.floor_setting_sections || DEFAULT_FLOOR_CONFIG;
   }
 
   function matchSelect(className) {
@@ -46,29 +45,37 @@
     var row = document.createElement('div');
     row.className = 'floor-name-row compact';
     row.dataset.floorNameKind = config.key;
+
     var label = document.createElement('label');
     label.textContent = config.label;
+
     var combo = document.createElement('div');
     combo.className = 'floor-name-combo';
+
     var selectLine = document.createElement('div');
     selectLine.className = 'floor-name-select-line';
     selectLine.appendChild(document.createElement('select'));
+
     var remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'floor-name-remove-button';
     remove.textContent = '삭제';
     selectLine.appendChild(remove);
+
     var addLine = document.createElement('div');
     addLine.className = 'floor-name-add-line';
+
     var input = document.createElement('input');
     input.type = 'text';
     input.maxLength = 80;
     input.className = 'floor-name-input';
     input.placeholder = config.placeholder;
+
     var add = document.createElement('button');
     add.type = 'button';
     add.className = 'floor-name-add-button';
     add.textContent = '추가';
+
     addLine.appendChild(input);
     addLine.appendChild(add);
     combo.appendChild(selectLine);
@@ -78,52 +85,35 @@
     return row;
   }
 
-  function groupRow(config) {
+  function floorSection(config) {
     var row = document.createElement('div');
-    row.className = 'alias-row';
-    row.dataset.aliasKind = config.key;
+    row.className = 'alias-row floor-setting-section';
+
     var label = document.createElement('label');
     label.textContent = config.label;
+
     var combo = document.createElement('div');
     combo.className = 'alias-combo';
-    var list = document.createElement('ul');
-    list.className = 'alias-rule-list';
-    combo.appendChild(list);
-    var addLine = document.createElement('div');
-    addLine.className = 'alias-add-line';
-    var input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 80;
-    input.className = 'alias-input';
-    input.placeholder = '새 그룹명 입력';
-    var select = matchSelect('alias-match-type');
-    var add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'alias-add-button';
-    add.textContent = '추가';
-    addLine.appendChild(input);
-    addLine.appendChild(select);
-    addLine.appendChild(add);
-    combo.appendChild(addLine);
-    if (config.floors.length) {
-      var block = document.createElement('div');
-      block.className = 'floor-format-block';
-      var title = document.createElement('div');
-      title.className = 'floor-format-title';
-      title.textContent = '층 이름 형식';
-      block.appendChild(title);
-      config.floors.forEach(function (floor) { block.appendChild(floorRow(floor)); });
-      combo.appendChild(block);
-    }
+
+    var block = document.createElement('div');
+    block.className = 'floor-format-block';
+
+    config.floors.forEach(function (floor) {
+      block.appendChild(floorRow(floor));
+    });
+
+    combo.appendChild(block);
     row.appendChild(label);
     row.appendChild(combo);
     return row;
   }
 
-  function buildGroupSettings() {
-    var fields = document.getElementById('group-settings-fields');
+  function buildFloorSettings() {
+    var fields = document.getElementById('floor-settings-fields');
     fields.innerHTML = '';
-    groupConfig().forEach(function (config) { fields.appendChild(groupRow(config)); });
+    floorConfig().forEach(function (config) {
+      fields.appendChild(floorSection(config));
+    });
   }
 
   function populateOptions(options) {
@@ -135,64 +125,35 @@
     document.getElementById('option-units').value = options.units;
   }
 
-  function ruleItem(rule, prefix) {
-    var item = document.createElement(prefix === 'alias' ? 'li' : 'div');
-    item.className = prefix + '-rule-' + (prefix === 'alias' ? 'item' : 'row');
+  function exclusionRuleItem(rule) {
+    var item = document.createElement('div');
+    item.className = 'excluded-rule-row';
+
     var enabled = document.createElement('input');
     enabled.type = 'checkbox';
-    enabled.className = prefix + '-rule-enabled';
+    enabled.className = 'excluded-rule-enabled';
     enabled.checked = rule.enabled === true;
+
     var value = document.createElement('input');
     value.type = 'text';
     value.maxLength = 80;
-    value.className = prefix + '-rule-value';
+    value.className = 'excluded-rule-value';
     value.value = rule.value;
-    var select = matchSelect(prefix + '-rule-match-type');
+
+    var select = matchSelect('excluded-rule-match-type');
     select.value = rule.match_type;
+
     var remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = prefix + '-rule-remove';
+    remove.className = 'excluded-rule-remove';
     remove.textContent = '삭제';
     remove.addEventListener('click', function () { item.remove(); });
+
     item.appendChild(enabled);
     item.appendChild(value);
     item.appendChild(select);
     item.appendChild(remove);
     return item;
-  }
-
-  function aliasRow(kind) {
-    return document.querySelector('.alias-row[data-alias-kind="' + kind + '"]');
-  }
-
-  function renderAliases(aliases) {
-    groupConfig().forEach(function (config) {
-      var list = aliasRow(config.key).querySelector('.alias-rule-list');
-      list.innerHTML = '';
-      (aliases[config.key] || []).forEach(function (rule) { list.appendChild(ruleItem(rule, 'alias')); });
-      if (!list.children.length) {
-        var empty = document.createElement('li');
-        empty.className = 'alias-rule-empty';
-        empty.textContent = '등록된 그룹명 규칙이 없습니다.';
-        list.appendChild(empty);
-      }
-    });
-  }
-
-  function readRuleItems(container, prefix) {
-    return Array.prototype.map.call(container.querySelectorAll('.' + prefix + '-rule-' + (prefix === 'alias' ? 'item' : 'row')), function (item) {
-      return {
-        value: item.querySelector('.' + prefix + '-rule-value').value,
-        match_type: item.querySelector('.' + prefix + '-rule-match-type').value,
-        enabled: item.querySelector('.' + prefix + '-rule-enabled').checked
-      };
-    });
-  }
-
-  function readAliases() {
-    var result = {};
-    groupConfig().forEach(function (config) { result[config.key] = readRuleItems(aliasRow(config.key), 'alias'); });
-    return result;
   }
 
   function floorNameRow(kind) {
@@ -201,6 +162,8 @@
 
   function renderFloorSelect(kind, setting, selected) {
     var row = floorNameRow(kind);
+    if (!row) return;
+
     var select = row.querySelector('select');
     select.innerHTML = '';
     (setting.values || []).forEach(function (name) {
@@ -214,13 +177,17 @@
   }
 
   function renderFloors(floors) {
-    Object.keys(floors).forEach(function (kind) { renderFloorSelect(kind, floors[kind]); });
+    Object.keys(floors || {}).forEach(function (kind) {
+      renderFloorSelect(kind, floors[kind]);
+    });
   }
 
   function readFloors() {
     var result = {};
     Object.keys(app.state.currentFloorNames || {}).forEach(function (kind) {
-      var select = floorNameRow(kind).querySelector('select');
+      var row = floorNameRow(kind);
+      if (!row) return;
+      var select = row.querySelector('select');
       result[kind] = {
         values: Array.prototype.map.call(select.options, function (option) { return option.value; }),
         selected: select.value
@@ -232,9 +199,10 @@
   function addFloor(row) {
     var input = row.querySelector('.floor-name-input');
     if (!input.value || !/\d+/.test(input.value)) return;
+
     var select = row.querySelector('select');
     var values = Array.prototype.map.call(select.options, function (option) { return option.value; });
-    values.push(input.value);
+    if (values.indexOf(input.value) < 0) values.push(input.value);
     renderFloorSelect(row.dataset.floorNameKind, { values: values, selected: input.value }, input.value);
     input.value = '';
     input.focus();
@@ -243,6 +211,7 @@
   function removeFloor(row) {
     var select = row.querySelector('select');
     if (select.options.length <= 1) return;
+
     var values = Array.prototype.map.call(select.options, function (option) { return option.value; })
       .filter(function (value) { return value !== select.value; });
     renderFloorSelect(row.dataset.floorNameKind, { values: values, selected: values[0] });
@@ -251,7 +220,7 @@
   function renderExclusions(rules) {
     var list = document.getElementById('excluded-rule-list');
     list.innerHTML = '';
-    (rules || []).forEach(function (rule) { list.appendChild(ruleItem(rule, 'excluded')); });
+    (rules || []).forEach(function (rule) { list.appendChild(exclusionRuleItem(rule)); });
     if (!list.children.length) {
       var empty = document.createElement('div');
       empty.className = 'excluded-rule-empty';
@@ -261,24 +230,23 @@
   }
 
   function readExclusions() {
-    return readRuleItems(document.getElementById('excluded-rule-list'), 'excluded');
+    return Array.prototype.map.call(document.querySelectorAll('.excluded-rule-row'), function (item) {
+      return {
+        value: item.querySelector('.excluded-rule-value').value,
+        match_type: item.querySelector('.excluded-rule-match-type').value,
+        enabled: item.querySelector('.excluded-rule-enabled').checked
+      };
+    });
   }
 
-  function addRule(row, kind) {
-    var prefix = kind === 'alias' ? 'alias' : 'excluded';
-    var input = kind === 'alias' ? row.querySelector('.alias-input') : document.getElementById('excluded-element-input');
-    var select = kind === 'alias' ? row.querySelector('.alias-match-type') : document.getElementById('excluded-match-type');
+  function addExclusion() {
+    var input = document.getElementById('excluded-element-input');
+    var select = document.getElementById('excluded-match-type');
     if (!input.value) return;
-    var container = kind === 'alias' ? row.querySelector('.alias-rule-list') : document.getElementById('excluded-rule-list');
-    var rules = readRuleItems(container, prefix);
+
+    var rules = readExclusions();
     rules.push({ value: input.value, match_type: select.value, enabled: true });
-    if (kind === 'alias') {
-      var aliases = readAliases();
-      aliases[row.dataset.aliasKind] = rules;
-      renderAliases(aliases);
-    } else {
-      renderExclusions(rules);
-    }
+    renderExclusions(rules);
     input.value = '';
     input.focus();
   }
@@ -316,7 +284,7 @@
   }
 
   function showPage(name) {
-    var titles = { export: '내보내기 옵션', groups: '그룹명 설정', exclusions: '제외 요소 설정' };
+    var titles = { export: '내보내기 옵션', floors: '층 이름 설정', exclusions: '제외 요소 설정' };
     app.state.activeSettingsPage = name;
     app.setText('options-title', titles[name]);
     document.getElementById('settings-menu').classList.add('hidden');
@@ -342,10 +310,7 @@
   function resetPage() {
     var state = app.state;
     if (state.activeSettingsPage === 'export') populateOptions(state.defaultExportOptions);
-    if (state.activeSettingsPage === 'groups') {
-      renderAliases(state.defaultGroupAliases);
-      renderFloors(state.defaultFloorNames);
-    }
+    if (state.activeSettingsPage === 'floors') renderFloors(state.defaultFloorNames);
     if (state.activeSettingsPage === 'exclusions') renderExclusions(state.defaultExcludedElements);
   }
 
@@ -353,7 +318,6 @@
     var page = app.state.activeSettingsPage;
     var payload = app.rawSettingsPayload(page, {
       exportOptions: readOptions(),
-      groupAliases: readAliases(),
       floorNames: readFloors(),
       excludedElements: readExclusions()
     });
@@ -367,21 +331,25 @@
 
   app.rawSettingsPayload = function (page, values) {
     if (page === 'export') return values.exportOptions;
-    if (page === 'groups') return { group_aliases: values.groupAliases, floor_names: values.floorNames };
+    if (page === 'floors') return { floor_names: values.floorNames };
     if (page === 'exclusions') return { excluded_elements: values.excludedElements };
     return null;
   };
 
+  app.openSettingsPage = function (name) {
+    app.populateSettings();
+    document.getElementById('options-modal').classList.remove('hidden');
+    setBackgroundInert(true);
+    showPage(name);
+  };
+
   app.populateSettings = function () {
     var state = app.state;
-    buildGroupSettings();
+    buildFloorSettings();
     populateOptions(state.currentExportOptions || {});
-    renderAliases(state.currentGroupAliases || {});
     renderFloors(state.currentFloorNames || {});
     renderExclusions(state.currentExcludedElements || []);
-    var excludedSelect = document.getElementById('excluded-match-type');
-    populateMatchSelect(excludedSelect);
-    document.querySelectorAll('.alias-match-type').forEach(populateMatchSelect);
+    populateMatchSelect(document.getElementById('excluded-match-type'));
   };
 
   app.initializeSettings = function () {
@@ -391,36 +359,39 @@
     document.getElementById('options-back-button').addEventListener('click', showMenu);
     document.getElementById('options-reset-button').addEventListener('click', resetPage);
     document.getElementById('options-apply-button').addEventListener('click', applyPage);
+
     document.querySelectorAll('[data-settings-page]').forEach(function (button) {
       button.addEventListener('click', function () { showPage(button.dataset.settingsPage); });
     });
-    document.getElementById('group-settings-fields').addEventListener('click', function (event) {
-      var row = event.target.closest('.alias-row');
-      if (!row) return;
-      if (event.target.classList.contains('alias-add-button')) addRule(row, 'alias');
-      if (event.target.classList.contains('floor-name-add-button')) addFloor(event.target.closest('.floor-name-row'));
-      if (event.target.classList.contains('floor-name-remove-button')) removeFloor(event.target.closest('.floor-name-row'));
-    });
-    document.getElementById('group-settings-fields').addEventListener('keydown', function (event) {
-      if (event.key !== 'Enter') return;
-      if (event.target.classList.contains('alias-input')) {
-        event.preventDefault();
-        addRule(event.target.closest('.alias-row'), 'alias');
+
+    document.getElementById('floor-settings-fields').addEventListener('click', function (event) {
+      if (event.target.classList.contains('floor-name-add-button')) {
+        addFloor(event.target.closest('.floor-name-row'));
       }
-      if (event.target.classList.contains('floor-name-input')) {
+      if (event.target.classList.contains('floor-name-remove-button')) {
+        removeFloor(event.target.closest('.floor-name-row'));
+      }
+    });
+
+    document.getElementById('floor-settings-fields').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && event.target.classList.contains('floor-name-input')) {
         event.preventDefault();
         addFloor(event.target.closest('.floor-name-row'));
       }
     });
-    document.getElementById('excluded-element-add-button').addEventListener('click', function () {
-      addRule(document.getElementById('excluded-rule-list'), 'excluded');
-    });
+
+    document.getElementById('excluded-element-add-button').addEventListener('click', addExclusion);
     document.getElementById('excluded-element-input').addEventListener('keydown', function (event) {
-      if (event.key === 'Enter') { event.preventDefault(); addRule(null, 'excluded'); }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addExclusion();
+      }
     });
+
     document.getElementById('options-modal').addEventListener('click', function (event) {
       if (event.target === event.currentTarget) closeModal();
     });
+
     document.addEventListener('keydown', function (event) {
       if (event.key !== 'Escape' || document.getElementById('options-modal').classList.contains('hidden')) return;
       if (app.state.activeSettingsPage) showMenu(); else closeModal();

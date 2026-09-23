@@ -2,13 +2,14 @@
 # encoding: UTF-8
 
 require_relative 'export_sessions'
+require_relative 'texture_post_processor'
 
 module SeoulSpaceObjExporter
   class BatchExporter
     attr_reader :errors, :success_count
 
     def initialize(model:, plan:, progress:, export_options: ExportOptions.new,
-                   excluded_elements: ExcludedElements.new, timer: nil)
+                   excluded_elements: ExcludedElements.new, timer: nil, texture_post_processor: nil)
       @model = model
       @plan = plan
       @progress = progress
@@ -21,6 +22,8 @@ module SeoulSpaceObjExporter
       @context = ModelContextSession.new(model)
       @visibility = VisibilitySession.new(model)
       @adapter = ObjExportAdapter.new(model, export_options.exporter_options)
+      @texture_maps_enabled = export_options.payload[:texture_maps] == true
+      @texture_post_processor = texture_post_processor || TexturePostProcessor.new(plan.directory)
       @visibility_plans = VisibilityPlanner.new(
         model: model, jobs: plan.jobs, excluded_elements: excluded_elements
       ).build
@@ -111,8 +114,26 @@ module SeoulSpaceObjExporter
         errors << error_entry(nil, error, filename: '(모델 상태 복원)')
       ensure
         @context.finish
+        optimize_textures
         @busy = false
         @progress.finish(@plan, errors, success_count, cancelled: cancel_requested?)
+      end
+    end
+
+    def optimize_textures
+      return unless @texture_maps_enabled
+      return if cancel_requested?
+      return unless errors.empty? && success_count == @plan.jobs.length
+
+      @texture_post_processor.process(mtl_paths: exported_mtl_paths)
+    rescue StandardError => error
+      errors << error_entry(nil, error, filename: '(텍스처 최적화)')
+    end
+
+    def exported_mtl_paths
+      @plan.jobs.map do |job|
+        basename = File.basename(job.filename, File.extname(job.filename))
+        File.join(@plan.directory, "#{basename}.mtl")
       end
     end
 

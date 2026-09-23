@@ -111,7 +111,7 @@
         font-size="6.83"
         font-weight="900">.obj</text>
 
-  <!-- FOLDED CORNER: same geometry/scale as the document, rendered frontmost -->
+  <!-- FOLDED CORNER -->
   <g transform="translate(16 16) scale(1.143) translate(-16 -16)">
     <g transform="translate(0.75 0)">
       <path d="M20 3.5 V8.5 H25 Z"

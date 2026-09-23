@@ -105,8 +105,9 @@
     content.appendChild(pills);
 
     var checkbox = document.createElement('input');
+    var autoSelectBoundingRoot = kind === 'bounding_box' && depth === 0 && item.excluded !== true;
     checkbox.type = 'checkbox';
-    checkbox.checked = item.visible !== false && item.excluded !== true;
+    checkbox.checked = autoSelectBoundingRoot || (item.visible !== false && item.excluded !== true);
     checkbox.disabled = item.excluded === true;
     checkbox.value = item.id;
     checkbox.className = 'node-checkbox';
@@ -134,13 +135,30 @@
       content.addEventListener('dblclick', toggle);
       syncNodeFromChildren(node);
     }
+    if (autoSelectBoundingRoot) {
+      checkbox.checked = true;
+      checkbox.indeterminate = false;
+    }
     return node;
   }
 
-  function emptyRow(message) {
+  function emptyRow(message, actionLabel, action) {
     var row = document.createElement('div');
     row.className = 'empty';
-    row.textContent = message;
+
+    var text = document.createElement('span');
+    text.textContent = message;
+    row.appendChild(text);
+
+    if (actionLabel && action) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'empty-action-button';
+      button.textContent = actionLabel;
+      button.addEventListener('click', action);
+      row.appendChild(button);
+    }
+
     return row;
   }
 
@@ -164,11 +182,50 @@
     return sections;
   }
 
+  function renderRootTargets(rootGroups) {
+    var normalized = rootGroups || { options: [], selected: {} };
+    var options = normalized.options || [];
+    var selected = normalized.selected || {};
+    var namesById = {};
+
+    options.forEach(function (item) {
+      namesById[String(item.id)] = item.name;
+    });
+
+    app.state.rootGroups = app.clone({
+      options: options,
+      selected: selected
+    });
+
+    document.querySelectorAll('[data-root-picker-role]').forEach(function (button) {
+      var role = button.dataset.rootPickerRole;
+      var id = selected[role];
+      var name = id && namesById[String(id)] ? namesById[String(id)] : null;
+      button.textContent = name || '최상위 Group 선택';
+      button.title = name || '최상위 Group 선택';
+      button.classList.toggle('unselected', !name);
+      button.classList.toggle('selected', !!name);
+    });
+  }
+
   function renderCandidates(containerId, candidates, kind) {
     var container = document.getElementById(containerId);
     container.innerHTML = '';
     if (!candidates.length) {
-      container.appendChild(emptyRow(kind === 'bounding_box' ? 'Bounding Box 그룹을 찾지 못했습니다.' : '층 그룹을 찾지 못했습니다.'));
+      var role = kind === 'structure' ? 'modeling' : kind;
+      var selectedRoots = app.state.rootGroups && app.state.rootGroups.selected || {};
+      var rootMissing = !selectedRoots[role];
+      var message = rootMissing
+        ? '최상위 Group을 선택하세요.'
+        : (kind === 'bounding_box' ? 'Bounding Box Group을 확인하세요.' : '설정한 형식과 일치하는 층 Group을 찾지 못했습니다.');
+      var canOpenFloorSettings = !rootMissing && (kind === 'structure' || kind === 'rm');
+      container.appendChild(emptyRow(
+        message,
+        canOpenFloorSettings ? '층 설정' : null,
+        canOpenFloorSettings ? function () {
+          if (app.openSettingsPage) app.openSettingsPage('floors');
+        } : null
+      ));
       return;
     }
     if (kind === 'bounding_box') {
@@ -223,15 +280,14 @@
     state.selectionEnabled = false;
     state.exportPending = false;
     state.currentExportOptions = app.clone(payload.export_options || {});
-    state.currentGroupAliases = app.clone(payload.group_aliases || {});
     state.currentFloorNames = app.clone(payload.floor_names || {});
     state.currentExcludedElements = app.clone(payload.excluded_elements || []);
     state.defaultExportOptions = app.clone(payload.default_export_options || {});
-    state.defaultGroupAliases = app.clone(payload.default_group_aliases || {});
     state.defaultFloorNames = app.clone(payload.default_floor_names || {});
     state.defaultExcludedElements = app.clone(payload.default_excluded_elements || []);
     state.matchTypes = app.clone(payload.name_rule_match_types || []);
     app.clearNotice();
+    renderRootTargets(payload.root_groups || {});
     if (payload.warning) app.showNotice(payload.warning, 'info');
 
     var summary = payload.summary || {};
