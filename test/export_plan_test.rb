@@ -4,6 +4,7 @@ require 'minitest/autorun'
 require 'ostruct'
 
 require_relative '../seoulspace_obj_exporter/floor_name'
+require_relative '../seoulspace_obj_exporter/floor_name_settings'
 require_relative '../seoulspace_obj_exporter/export_plan'
 
 class ExportPlanTest < Minitest::Test
@@ -18,8 +19,8 @@ class ExportPlanTest < Minitest::Test
     jobs = build_plan(candidates).jobs
 
     assert_equal 5, jobs.length
-    assert_equal %w[1F_R1.obj 1F_R2.obj 1F_R3.obj B1_R1.obj B1_R2.obj], jobs.map(&:filename)
-    assert_equal %w[1f-zone-1 1f-zone-2 1f-zone-3 b1-zone-1 b1-zone-2], jobs.map { |job| job.targets.fetch(0) }
+    assert_equal %w[B1_R1.obj B1_R2.obj 1F_R1.obj 1F_R2.obj 1F_R3.obj], jobs.map(&:filename)
+    assert_equal %w[b1-zone-1 b1-zone-2 1f-zone-1 1f-zone-2 1f-zone-3], jobs.map { |job| job.targets.fetch(0) }
     assert jobs.all? { |job| job.targets.length == 1 }
   end
 
