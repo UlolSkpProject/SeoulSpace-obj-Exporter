@@ -96,7 +96,8 @@ class FloorNameSettingsTest < Minitest::Test
     assert_floor first, :ground, 1
     assert_equal 'LB', lobby.output_prefix
     assert_equal '1F', first.output_prefix
-    assert_operator lobby.sort_key, :<, first.sort_key
+    assert_equal [-1, 0, 0], lobby.sort_key
+    assert_equal [0, 1, 0], first.sort_key
     assert_nil settings.parse('로비층', :modeling)
   end
 

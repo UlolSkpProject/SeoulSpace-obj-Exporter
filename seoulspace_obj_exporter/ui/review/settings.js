@@ -13,6 +13,17 @@
     ] }
   ];
 
+  var SPECIAL_FLOORS = [
+    { kind: 'lobby', rows: [
+      { key: 'modeling_lobby', label: '모델링', placeholder: '예: LB' },
+      { key: 'rm_lobby', label: 'RM', placeholder: '예: 로비층' }
+    ] },
+    { kind: 'roof', rows: [
+      { key: 'modeling_roof', label: '모델링', placeholder: '예: RF' },
+      { key: 'rm_roof', label: 'RM', placeholder: '예: 옥상' }
+    ] }
+  ];
+
   function floorConfig() {
     return app.state.payload && app.state.payload.floor_setting_sections || DEFAULT_FLOOR_CONFIG;
   }
@@ -114,6 +125,11 @@
     floorConfig().forEach(function (config) {
       fields.appendChild(floorSection(config));
     });
+    SPECIAL_FLOORS.forEach(function (config) {
+      var container = document.getElementById('floor-' + config.kind + '-names');
+      container.innerHTML = '';
+      config.rows.forEach(function (row) { container.appendChild(floorRow(row)); });
+    });
   }
 
   function populateOptions(options) {
@@ -176,10 +192,28 @@
     row.querySelector('.floor-name-remove-button').disabled = select.options.length <= 1;
   }
 
+  function renderSpecialFloors(special) {
+    special = special || {};
+    document.getElementById('floor-lobby-enabled').checked = special.lobby_enabled === true;
+    document.getElementById('floor-roof-enabled').checked = special.roof_enabled === true;
+    var mode = special.lobby_mode === 'first' ? 'first' : 'separate';
+    document.querySelector('input[name="floor-lobby-mode"][value="' + mode + '"]').checked = true;
+    document.getElementById('floor-roof-number').value = String(special.roof_floor || 1);
+    syncSpecialFloorVisibility();
+  }
+
+  function syncSpecialFloorVisibility() {
+    ['lobby', 'roof'].forEach(function (kind) {
+      var enabled = document.getElementById('floor-' + kind + '-enabled').checked;
+      document.getElementById('floor-' + kind + '-options').classList.toggle('hidden', !enabled);
+    });
+  }
+
   function renderFloors(floors) {
     Object.keys(floors || {}).forEach(function (kind) {
-      renderFloorSelect(kind, floors[kind]);
+      if (kind !== 'special') renderFloorSelect(kind, floors[kind]);
     });
+    renderSpecialFloors(floors && floors.special);
   }
 
   function readFloors() {
@@ -193,17 +227,25 @@
         selected: select.value
       };
     });
+    result.special = {
+      lobby_enabled: document.getElementById('floor-lobby-enabled').checked,
+      lobby_mode: document.querySelector('input[name="floor-lobby-mode"]:checked').value,
+      roof_enabled: document.getElementById('floor-roof-enabled').checked,
+      roof_floor: Number(document.getElementById('floor-roof-number').value)
+    };
     return result;
   }
 
   function addFloor(row) {
     var input = row.querySelector('.floor-name-input');
-    if (!input.value || !/\d+/.test(input.value)) return;
+    var value = input.value.trim();
+    var special = /_(lobby|roof)$/.test(row.dataset.floorNameKind);
+    if (!value || (!special && !/\d+/.test(value))) return;
 
     var select = row.querySelector('select');
     var values = Array.prototype.map.call(select.options, function (option) { return option.value; });
-    if (values.indexOf(input.value) < 0) values.push(input.value);
-    renderFloorSelect(row.dataset.floorNameKind, { values: values, selected: input.value }, input.value);
+    if (values.indexOf(value) < 0) values.push(value);
+    renderFloorSelect(row.dataset.floorNameKind, { values: values, selected: value }, value);
     input.value = '';
     input.focus();
   }
@@ -353,6 +395,16 @@
   };
 
   app.initializeSettings = function () {
+    var roofNumber = document.getElementById('floor-roof-number');
+    for (var floor = 1; floor <= 100; floor += 1) {
+      var option = document.createElement('option');
+      option.value = String(floor);
+      option.textContent = floor + '층';
+      roofNumber.appendChild(option);
+    }
+    document.getElementById('floor-lobby-enabled').addEventListener('change', syncSpecialFloorVisibility);
+    document.getElementById('floor-roof-enabled').addEventListener('change', syncSpecialFloorVisibility);
+
     document.getElementById('settings-button').addEventListener('click', openModal);
     document.getElementById('options-close-button').addEventListener('click', closeModal);
     document.getElementById('options-cancel-button').addEventListener('click', closeModal);
@@ -364,7 +416,7 @@
       button.addEventListener('click', function () { showPage(button.dataset.settingsPage); });
     });
 
-    document.getElementById('floor-settings-fields').addEventListener('click', function (event) {
+    document.getElementById('settings-page-floors').addEventListener('click', function (event) {
       if (event.target.classList.contains('floor-name-add-button')) {
         addFloor(event.target.closest('.floor-name-row'));
       }
@@ -373,7 +425,7 @@
       }
     });
 
-    document.getElementById('floor-settings-fields').addEventListener('keydown', function (event) {
+    document.getElementById('settings-page-floors').addEventListener('keydown', function (event) {
       if (event.key === 'Enter' && event.target.classList.contains('floor-name-input')) {
         event.preventDefault();
         addFloor(event.target.closest('.floor-name-row'));

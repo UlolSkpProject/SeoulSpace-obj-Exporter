@@ -470,14 +470,18 @@ main {
 }
 
 #floor-settings-fields .floor-name-select-line > select,
-#floor-settings-fields .floor-name-add-line > input {
+#floor-settings-fields .floor-name-add-line > input,
+.special-floor-settings .floor-name-select-line > select,
+.special-floor-settings .floor-name-add-line > input {
   width: 0;
   min-width: 0;
   flex: 1 1 0;
 }
 
 #floor-settings-fields .floor-name-remove-button,
-#floor-settings-fields .floor-name-add-button {
+#floor-settings-fields .floor-name-add-button,
+.special-floor-settings .floor-name-remove-button,
+.special-floor-settings .floor-name-add-button {
   width: 42px;
   flex: 0 0 42px;
 }
@@ -567,6 +571,83 @@ main {
   gap: 6px;
   min-width: 0;
   padding: 7px 0;
+}
+.special-floor-settings {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.special-floor-settings h4 {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+.special-floor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.special-floor-card {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.special-floor-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.special-floor-toggle input, .special-floor-choice input {
+  accent-color: var(--blue);
+}
+.special-floor-options { margin-top: 12px; }
+.special-floor-options.hidden { display: none; }
+.special-floor-subtitle {
+  margin: 10px 0 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.special-floor-choice {
+  display: grid;
+  gap: 6px;
+}
+.special-floor-choice label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.special-floor-number-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+.special-floor-number-row select {
+  min-width: 80px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text);
+  background: var(--surface-2);
+}
+.special-floor-names .floor-name-row.compact {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+.special-floor-names .floor-name-select-line,
+.special-floor-names .floor-name-add-line {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 650px) {
+  .special-floor-grid { grid-template-columns: 1fr; }
 }
 .exclusion-section {
   display: grid;
