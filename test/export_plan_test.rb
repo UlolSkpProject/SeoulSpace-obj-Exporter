@@ -36,6 +36,20 @@ class ExportPlanTest < Minitest::Test
     assert_equal %w[a1 a2 b1], jobs.map { |job| job.targets.fetch(0) }
   end
 
+  def test_separate_special_floors_get_distinct_export_names
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new(
+      special: { lobby_enabled: true, lobby_mode: 'separate', roof_enabled: true, roof_floor: 5 }
+    )
+    candidates = [
+      candidate(:structure, settings.parse('LB', :modeling), 'lobby', './Modeling/LB', []),
+      candidate(:structure, settings.parse('1F', :modeling), 'ground', './Modeling/1F', []),
+      candidate(:structure, settings.parse('RF', :modeling), 'roof', './Modeling/RF', []),
+      candidate(:rm, settings.parse('RF', :rm), 'roof-rm', './RM/RF', %w[roof-zone])
+    ]
+
+    assert_equal %w[LB.obj 1F.obj RF.obj RF_R1.obj], build_plan(candidates).jobs.map(&:filename)
+  end
+
   private
 
   def candidate(kind, floor, target, path, zone_targets)

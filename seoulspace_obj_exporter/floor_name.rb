@@ -31,19 +31,38 @@ module SeoulSpaceObjExporter
     end
 
     def output_prefix
-      kind == :ground ? "#{number}F" : "B#{number}"
+      case kind
+      when :ground then "#{number}F"
+      when :basement then "B#{number}"
+      when :lobby then 'LB'
+      when :roof then 'RF'
+      end
     end
 
     def section_label
-      kind == :ground ? '지상' : '지하'
+      case kind
+      when :ground then '지상'
+      when :basement then '지하'
+      when :lobby then '로비'
+      when :roof then '옥상'
+      end
     end
 
     def floor_label
-      "#{number}층"
+      case kind
+      when :lobby then '로비층'
+      when :roof then "옥상층 (#{number}층)"
+      else "#{number}층"
+      end
     end
 
     def sort_key
-      [kind == :ground ? 0 : 1, number]
+      case kind
+      when :lobby then [-1, 0, 0]
+      when :ground then [0, number, 0]
+      when :roof then [0, number, 1]
+      else [1, number, 0]
+      end
     end
 
     def to_h

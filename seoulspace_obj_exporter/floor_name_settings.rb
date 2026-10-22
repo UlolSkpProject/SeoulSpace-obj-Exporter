@@ -5,7 +5,16 @@ require_relative 'name_rules'
 
 module SeoulSpaceObjExporter
   class FloorNameSettings
-    KEYS = %i[modeling_ground modeling_basement rm_ground rm_basement].freeze
+    KEYS = %i[
+      modeling_ground modeling_basement rm_ground rm_basement
+      modeling_lobby modeling_roof rm_lobby rm_roof
+    ].freeze
+    SPECIAL_DEFAULTS = {
+      lobby_enabled: false,
+      lobby_mode: 'separate',
+      roof_enabled: false,
+      roof_floor: 1
+    }.freeze
     DEFAULTS = {
       modeling_ground: {
         values: ['1F', '01F', 'F01', '지상 1층'].freeze,
@@ -22,21 +31,37 @@ module SeoulSpaceObjExporter
       rm_basement: {
         values: ['B1', '01B', 'B01', '지하 1층', 'B1 RM', '01B RM', 'B01 RM', '지하 1층 RM'].freeze,
         selected: 'B1'
-      }.freeze
+      }.freeze,
+      modeling_lobby: { values: ['LB', '로비층'].freeze, selected: 'LB' }.freeze,
+      modeling_roof: { values: ['RF', '옥상'].freeze, selected: 'RF' }.freeze,
+      rm_lobby: { values: ['LB', '로비층'].freeze, selected: 'LB' }.freeze,
+      rm_roof: { values: ['RF', '옥상'].freeze, selected: 'RF' }.freeze
     }.freeze
 
     def initialize(values = nil)
       source = values.respond_to?(:each_pair) ? values : {}
       @values = KEYS.each_with_object({}) do |key, result|
         raw_setting = source.key?(key) ? source[key] : source[key.to_s]
-        result[key] = normalize_setting(raw_setting, DEFAULTS.fetch(key))
+        result[key] = normalize_setting(raw_setting, DEFAULTS.fetch(key), special: special_key?(key))
       end
+      @special = normalize_special(source[:special] || source['special'])
     end
 
     def parse(value, scope)
       normalized_value = normalize_name(value)
       keys_for(scope).each do |key|
         sample = @values.fetch(key).fetch(:selected)
+        if key.to_s.end_with?('_lobby')
+          next unless @special[:lobby_enabled] && normalized_value == normalize_name(sample)
+
+          return @special[:lobby_mode] == 'first' ? FloorName.new(:ground, 1) : FloorName.new(:lobby, 0)
+        end
+        if key.to_s.end_with?('_roof')
+          next unless @special[:roof_enabled] && normalized_value == normalize_name(sample)
+
+          return FloorName.new(:roof, @special[:roof_floor])
+        end
+
         number = match_number(normalized_value, sample)
         next unless number&.positive?
 
@@ -49,29 +74,51 @@ module SeoulSpaceObjExporter
     def payload
       @values.transform_values do |setting|
         { values: setting[:values].dup, selected: setting[:selected].dup }
-      end
+      end.merge(special: @special.dup)
     end
 
     private
 
     def keys_for(scope)
       prefix = scope.to_sym == :rm ? 'rm' : 'modeling'
-      ["#{prefix}_ground".to_sym, "#{prefix}_basement".to_sym]
+      ["#{prefix}_ground".to_sym, "#{prefix}_basement".to_sym,
+       "#{prefix}_lobby".to_sym, "#{prefix}_roof".to_sym]
     end
 
-    def normalize_names(names)
+    def special_key?(key)
+      key.to_s.end_with?('_lobby', '_roof')
+    end
+
+    def normalize_special(raw)
+      source = raw.respond_to?(:each_pair) ? raw : {}
+      value = ->(key) { source.key?(key) ? source[key] : source[key.to_s] }
+      mode = value.call(:lobby_mode).to_s
+      floor = begin
+        Integer(value.call(:roof_floor))
+      rescue ArgumentError, TypeError
+        SPECIAL_DEFAULTS[:roof_floor]
+      end
+      {
+        lobby_enabled: value.call(:lobby_enabled) == true,
+        lobby_mode: %w[first separate].include?(mode) ? mode : SPECIAL_DEFAULTS[:lobby_mode],
+        roof_enabled: value.call(:roof_enabled) == true,
+        roof_floor: floor.clamp(1, 100)
+      }
+    end
+
+    def normalize_names(names, special: false)
       seen = {}
       Array(names).filter_map do |name|
         display_name = name.to_s.strip
         normalized = normalize_name(display_name)
-        next if normalized.empty? || !normalized.match?(/\d+/) || seen[normalized]
+        next if normalized.empty? || (!special && !normalized.match?(/\d+/)) || seen[normalized]
 
         seen[normalized] = true
         display_name
       end
     end
 
-    def normalize_setting(raw_setting, default_setting)
+    def normalize_setting(raw_setting, default_setting, special: false)
       if raw_setting.respond_to?(:each_pair)
         names = raw_setting[:values] || raw_setting['values'] || raw_setting[:formats] || raw_setting['formats']
         selected = raw_setting[:selected] || raw_setting['selected']
@@ -80,7 +127,7 @@ module SeoulSpaceObjExporter
         selected = nil
       end
 
-      normalized_names = normalize_names(names)
+      normalized_names = normalize_names(names, special: special)
       normalized_names = default_setting.fetch(:values).dup if normalized_names.empty?
       selected_name = find_name(normalized_names, selected) || normalized_names.first
       { values: normalized_names, selected: selected_name }

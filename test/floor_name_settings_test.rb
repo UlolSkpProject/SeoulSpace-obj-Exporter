@@ -72,6 +72,69 @@ class FloorNameSettingsTest < Minitest::Test
     refute_includes payload[:rm_basement][:values], '1B RM'
   end
 
+  def test_special_floors_are_disabled_by_default_with_requested_name_choices
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new
+    payload = settings.payload
+
+    assert_nil settings.parse('LB', :modeling)
+    assert_nil settings.parse('RF', :rm)
+    assert_equal ['LB', '로비층'], payload[:modeling_lobby][:values]
+    assert_equal ['RF', '옥상'], payload[:rm_roof][:values]
+    assert_equal 'LB', payload[:modeling_lobby][:selected]
+    assert_equal 'RF', payload[:rm_roof][:selected]
+    assert_equal SeoulSpaceObjExporter::FloorNameSettings::SPECIAL_DEFAULTS, payload[:special]
+  end
+
+  def test_separate_lobby_preserves_regular_first_floor_number
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new(
+      special: { lobby_enabled: true, lobby_mode: 'separate' }
+    )
+
+    lobby = settings.parse('LB', :modeling)
+    first = settings.parse('1F', :modeling)
+    assert_floor lobby, :lobby, 0
+    assert_floor first, :ground, 1
+    assert_equal 'LB', lobby.output_prefix
+    assert_equal '1F', first.output_prefix
+    assert_operator lobby.sort_key, :<, first.sort_key
+    assert_nil settings.parse('로비층', :modeling)
+  end
+
+  def test_lobby_as_first_floor_merges_with_regular_first_floor
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new(
+      special: { lobby_enabled: true, lobby_mode: 'first' }
+    )
+
+    assert_floor settings.parse('LB', :modeling), :ground, 1
+    assert_equal settings.parse('LB', :modeling).key, settings.parse('1F', :modeling).key
+  end
+
+  def test_roof_name_selection_and_actual_floor_number
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new(
+      rm_lobby: { values: ['LB', '로비층'], selected: '로비층' },
+      rm_roof: { values: ['RF', '옥상'], selected: '옥상' },
+      special: { lobby_enabled: true, roof_enabled: true, roof_floor: 8 }
+    )
+
+    assert_floor settings.parse('로비층', :rm), :lobby, 0
+    assert_floor settings.parse('옥상', :rm), :roof, 8
+    assert_nil settings.parse('LB', :rm)
+    assert_nil settings.parse('RF', :rm)
+    assert_equal 'RF', settings.parse('옥상', :rm).output_prefix
+    assert_equal '옥상층 (8층)', settings.parse('옥상', :rm).floor_label
+  end
+
+  def test_special_floor_names_can_be_custom_and_roof_number_is_clamped
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new(
+      modeling_lobby: { values: ['Main Lobby'], selected: 'Main Lobby' },
+      modeling_roof: { values: ['Upper Terrace'], selected: 'Upper Terrace' },
+      special: { lobby_enabled: true, roof_enabled: true, roof_floor: 999 }
+    )
+
+    assert_floor settings.parse('Main Lobby', :modeling), :lobby, 0
+    assert_floor settings.parse('Upper Terrace', :modeling), :roof, 100
+  end
+
   private
 
   def assert_floor(floor, kind, number)

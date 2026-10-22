@@ -71,7 +71,7 @@ class ExtensionSettingsTest < Minitest::Test
     loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
 
     assert_equal SeoulSpaceObjExporter::ExportOptions::DEFAULTS, loaded.export_options.payload
-    assert_equal SeoulSpaceObjExporter::FloorNameSettings::DEFAULTS, loaded.floor_names.payload
+    assert_equal SeoulSpaceObjExporter::FloorNameSettings.new.payload, loaded.floor_names.payload
     assert_equal SeoulSpaceObjExporter::ExcludedElements::DEFAULTS, loaded.excluded_elements.payload
   end
 
@@ -100,7 +100,26 @@ class ExtensionSettingsTest < Minitest::Test
     SeoulSpaceObjExporter::ExtensionSettings.new(floor_names: formats).save(storage)
     loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
 
-    assert_equal formats, loaded.floor_names.payload
+    formats.each do |key, setting|
+      assert_equal setting, loaded.floor_names.payload.fetch(key)
+    end
+    assert_equal SeoulSpaceObjExporter::FloorNameSettings::SPECIAL_DEFAULTS, loaded.floor_names.payload[:special]
+  end
+
+  def test_special_floor_settings_survive_round_trip
+    storage = MemoryStorage.new
+    input = {
+      modeling_lobby: { values: ['LB', '로비층'], selected: '로비층' },
+      rm_roof: { values: ['RF', '옥상'], selected: '옥상' },
+      special: { lobby_enabled: true, lobby_mode: 'separate', roof_enabled: true, roof_floor: 12 }
+    }
+
+    SeoulSpaceObjExporter::ExtensionSettings.new(floor_names: input).save(storage)
+    loaded = SeoulSpaceObjExporter::ExtensionSettings.load(storage)
+
+    assert_equal input[:special], loaded.floor_names.payload[:special]
+    assert_equal '로비층', loaded.floor_names.payload[:modeling_lobby][:selected]
+    assert_equal '옥상', loaded.floor_names.payload[:rm_roof][:selected]
   end
 
   def test_version_four_upgrade_discards_group_aliases_but_preserves_other_settings
@@ -130,7 +149,10 @@ class ExtensionSettingsTest < Minitest::Test
 
     assert_equal 'cm', loaded.export_options.payload[:units]
     refute loaded.export_options.payload[:swap_yz]
-    assert_equal previous[:floor_formats], loaded.floor_names.payload
+    previous[:floor_formats].each do |key, setting|
+      assert_equal setting, loaded.floor_names.payload.fetch(key)
+    end
+    assert_equal SeoulSpaceObjExporter::FloorNameSettings::SPECIAL_DEFAULTS, loaded.floor_names.payload[:special]
     assert_equal previous.dig(:name_rules, :exclusions), loaded.excluded_elements.payload
     assert_equal 5, persisted['settings_version']
     refute persisted.dig('name_rules').key?('groups')
