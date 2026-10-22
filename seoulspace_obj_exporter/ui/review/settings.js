@@ -198,7 +198,7 @@
     document.getElementById('floor-roof-enabled').checked = special.roof_enabled === true;
     var mode = special.lobby_mode === 'first' ? 'first' : 'separate';
     document.querySelector('input[name="floor-lobby-mode"][value="' + mode + '"]').checked = true;
-    document.getElementById('floor-roof-number').value = String(special.roof_floor || 1);
+    document.getElementById('floor-roof-number').value = String(special.roof_floor == null ? 1 : special.roof_floor);
     syncSpecialFloorVisibility();
   }
 
@@ -214,6 +214,13 @@
       if (kind !== 'special') renderFloorSelect(kind, floors[kind]);
     });
     renderSpecialFloors(floors && floors.special);
+  }
+
+  function normalizeRoofNumber() {
+    var input = document.getElementById('floor-roof-number');
+    var value = Number(input.value);
+    if (input.value === '' || !Number.isFinite(value)) value = 1;
+    input.value = String(Math.max(0, Math.min(100, Math.trunc(value))));
   }
 
   function readFloors() {
@@ -358,6 +365,7 @@
 
   function applyPage() {
     var page = app.state.activeSettingsPage;
+    if (page === 'floors') normalizeRoofNumber();
     var payload = app.rawSettingsPayload(page, {
       exportOptions: readOptions(),
       floorNames: readFloors(),
@@ -395,13 +403,7 @@
   };
 
   app.initializeSettings = function () {
-    var roofNumber = document.getElementById('floor-roof-number');
-    for (var floor = 1; floor <= 100; floor += 1) {
-      var option = document.createElement('option');
-      option.value = String(floor);
-      option.textContent = floor + '층';
-      roofNumber.appendChild(option);
-    }
+    document.getElementById('floor-roof-number').addEventListener('change', normalizeRoofNumber);
     document.getElementById('floor-lobby-enabled').addEventListener('change', syncSpecialFloorVisibility);
     document.getElementById('floor-roof-enabled').addEventListener('change', syncSpecialFloorVisibility);
 

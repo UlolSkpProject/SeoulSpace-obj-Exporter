@@ -34,8 +34,8 @@ module SeoulSpaceObjExporter
       }.freeze,
       modeling_lobby: { values: ['LB', '로비층'].freeze, selected: 'LB' }.freeze,
       modeling_roof: { values: ['RF', '옥상'].freeze, selected: 'RF' }.freeze,
-      rm_lobby: { values: ['LB', '로비층'].freeze, selected: 'LB' }.freeze,
-      rm_roof: { values: ['RF', '옥상'].freeze, selected: 'RF' }.freeze
+      rm_lobby: { values: ['LB RM', '로비층 RM'].freeze, selected: 'LB RM' }.freeze,
+      rm_roof: { values: ['RF RM', '옥상 RM'].freeze, selected: 'RF RM' }.freeze
     }.freeze
 
     def initialize(values = nil)
@@ -102,7 +102,7 @@ module SeoulSpaceObjExporter
         lobby_enabled: value.call(:lobby_enabled) == true,
         lobby_mode: %w[first separate].include?(mode) ? mode : SPECIAL_DEFAULTS[:lobby_mode],
         roof_enabled: value.call(:roof_enabled) == true,
-        roof_floor: floor.clamp(1, 100)
+        roof_floor: floor.clamp(0, 100)
       }
     end
 

@@ -79,9 +79,13 @@ class FloorNameSettingsTest < Minitest::Test
     assert_nil settings.parse('LB', :modeling)
     assert_nil settings.parse('RF', :rm)
     assert_equal ['LB', '로비층'], payload[:modeling_lobby][:values]
-    assert_equal ['RF', '옥상'], payload[:rm_roof][:values]
+    assert_equal ['RF', '옥상'], payload[:modeling_roof][:values]
+    assert_equal ['LB RM', '로비층 RM'], payload[:rm_lobby][:values]
+    assert_equal ['RF RM', '옥상 RM'], payload[:rm_roof][:values]
     assert_equal 'LB', payload[:modeling_lobby][:selected]
-    assert_equal 'RF', payload[:rm_roof][:selected]
+    assert_equal 'RF', payload[:modeling_roof][:selected]
+    assert_equal 'LB RM', payload[:rm_lobby][:selected]
+    assert_equal 'RF RM', payload[:rm_roof][:selected]
     assert_equal SeoulSpaceObjExporter::FloorNameSettings::SPECIAL_DEFAULTS, payload[:special]
   end
 
@@ -96,8 +100,8 @@ class FloorNameSettingsTest < Minitest::Test
     assert_floor first, :ground, 1
     assert_equal 'LB', lobby.output_prefix
     assert_equal '1F', first.output_prefix
-    assert_equal [-1, 0, 0], lobby.sort_key
-    assert_equal [0, 1, 0], first.sort_key
+    assert_equal [1, 0, 0], lobby.sort_key
+    assert_equal [2, 1, 0], first.sort_key
     assert_nil settings.parse('로비층', :modeling)
   end
 
@@ -125,6 +129,31 @@ class FloorNameSettingsTest < Minitest::Test
     assert_equal '옥상층 (8층)', settings.parse('옥상', :rm).floor_label
   end
 
+  def test_special_floor_sort_order_is_basement_lobby_ground_roof
+    floors = [
+      SeoulSpaceObjExporter::FloorName.new(:roof, 0),
+      SeoulSpaceObjExporter::FloorName.new(:ground, 1),
+      SeoulSpaceObjExporter::FloorName.new(:lobby, 0),
+      SeoulSpaceObjExporter::FloorName.new(:basement, 1)
+    ]
+
+    assert_equal %i[basement lobby ground roof], floors.sort_by(&:sort_key).map(&:kind)
+  end
+
+  def test_rm_uses_rm_suffix_for_special_floor_default_names
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new(
+      special: { lobby_enabled: true, roof_enabled: true, roof_floor: 0 }
+    )
+
+    assert_floor settings.parse('LB RM', :rm), :lobby, 0
+    assert_floor settings.parse('RF RM', :rm), :roof, 0
+    assert_nil settings.parse('LB', :rm)
+    assert_nil settings.parse('RF', :rm)
+    assert_floor settings.parse('LB', :modeling), :lobby, 0
+    assert_floor settings.parse('RF', :modeling), :roof, 0
+    assert_equal 0, settings.payload[:special][:roof_floor]
+  end
+
   def test_special_floor_names_can_be_custom_and_roof_number_is_clamped
     settings = SeoulSpaceObjExporter::FloorNameSettings.new(
       modeling_lobby: { values: ['Main Lobby'], selected: 'Main Lobby' },
@@ -134,6 +163,11 @@ class FloorNameSettingsTest < Minitest::Test
 
     assert_floor settings.parse('Main Lobby', :modeling), :lobby, 0
     assert_floor settings.parse('Upper Terrace', :modeling), :roof, 100
+
+    negative_floor = SeoulSpaceObjExporter::FloorNameSettings.new(
+      special: { roof_enabled: true, roof_floor: -1 }
+    )
+    assert_equal 0, negative_floor.payload[:special][:roof_floor]
   end
 
   private

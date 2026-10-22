@@ -44,10 +44,24 @@ class ExportPlanTest < Minitest::Test
       candidate(:structure, settings.parse('LB', :modeling), 'lobby', './Modeling/LB', []),
       candidate(:structure, settings.parse('1F', :modeling), 'ground', './Modeling/1F', []),
       candidate(:structure, settings.parse('RF', :modeling), 'roof', './Modeling/RF', []),
-      candidate(:rm, settings.parse('RF', :rm), 'roof-rm', './RM/RF', %w[roof-zone])
+      candidate(:rm, settings.parse('RF RM', :rm), 'roof-rm', './RM/RF RM', %w[roof-zone])
     ]
 
     assert_equal %w[LB.obj 1F.obj RF.obj RF_R1.obj], build_plan(candidates).jobs.map(&:filename)
+  end
+
+  def test_floor_export_order_is_basement_lobby_ground_roof
+    settings = SeoulSpaceObjExporter::FloorNameSettings.new(
+      special: { lobby_enabled: true, lobby_mode: 'separate', roof_enabled: true, roof_floor: 0 }
+    )
+    candidates = [
+      candidate(:structure, settings.parse('RF', :modeling), 'roof', './Modeling/RF', []),
+      candidate(:structure, settings.parse('1F', :modeling), 'ground', './Modeling/1F', []),
+      candidate(:structure, settings.parse('LB', :modeling), 'lobby', './Modeling/LB', []),
+      candidate(:structure, settings.parse('B1', :modeling), 'basement', './Modeling/B1', [])
+    ]
+
+    assert_equal %w[B1.obj LB.obj 1F.obj RF.obj], build_plan(candidates).jobs.map(&:filename)
   end
 
   private

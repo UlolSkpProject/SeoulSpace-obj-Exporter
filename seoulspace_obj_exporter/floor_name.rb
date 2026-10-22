@@ -58,10 +58,10 @@ module SeoulSpaceObjExporter
 
     def sort_key
       case kind
-      when :lobby then [-1, 0, 0]
-      when :ground then [0, number, 0]
-      when :roof then [0, number, 1]
-      else [1, number, 0]
+      when :basement then [0, number, 0]
+      when :lobby then [1, 0, 0]
+      when :ground then [2, number, 0]
+      when :roof then [3, number, 0]
       end
     end
 
