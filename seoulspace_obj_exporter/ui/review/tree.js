@@ -245,7 +245,18 @@
         floorRow.className = 'floor-entry';
         var floor = document.createElement('div');
         floor.className = 'floor-number';
-        floor.textContent = floorGroup.floor.floor_label;
+        if (floorGroup.floor.kind === 'roof') {
+          floor.classList.add('roof-floor-number');
+          var roofTitle = document.createElement('span');
+          roofTitle.textContent = '옥상층';
+          var roofNumber = document.createElement('span');
+          roofNumber.className = 'roof-floor-subtitle';
+          roofNumber.textContent = '(' + floorGroup.floor.number + '층)';
+          floor.appendChild(roofTitle);
+          floor.appendChild(roofNumber);
+        } else {
+          floor.textContent = floorGroup.floor.floor_label;
+        }
         var list = document.createElement('div');
         list.className = 'candidate-list';
         floorGroup.items.forEach(function (candidate) { list.appendChild(treeNodeElement(candidate, kind, 0)); });
